@@ -88,3 +88,11 @@ npx wrangler dev --port 5055
 ```
 
 Perubahan skema: buat file baru di `migrations/`, lalu jalankan `npx wrangler d1 migrations apply celah-forum --remote` sebelum push.
+
+## Formulir kontak (tombol melayang)
+
+Tombol amplop di pojok kanan bawah semua halaman publik membuka formulir: nama (opsional), email pengirim, dan pesan, dengan verifikasi Turnstile. Kodenya ada di bagian akhir `public/main.js`; API-nya `POST /api/contact` di `src/worker.js`.
+
+- Pesan dikirim ke `NOTIFY_TO` lewat Email Routing dengan `Reply-To` = email pengirim, jadi cukup klik Balas di inbox.
+- Isi pesan tidak disimpan. Tabel `contact_log` hanya menyimpan waktu dan hash IP harian untuk membatasi 3 pesan per jam dan 10 per hari per pengunjung; catatan lebih dari 2 hari dihapus otomatis.
+- Semua header email bernilai tetap, tervalidasi, atau di-encode base64, sehingga isi formulir tidak bisa menyisipkan header seperti `Bcc`.

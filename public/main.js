@@ -205,3 +205,166 @@
   var year = document.getElementById("year");
   if (year) year.textContent = new Date().getFullYear();
 })();
+
+// Shared Turnstile loader (used by the contact form and the forum). The script
+// is only fetched when a form actually needs it.
+(function () {
+  var ready = null;
+  window.celahTurnstile = function () {
+    if (ready) return ready;
+    ready = new Promise(function (resolve, reject) {
+      if (window.turnstile) return resolve(window.turnstile);
+      window.celahTurnstileLoaded = function () { resolve(window.turnstile); };
+      var s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=celahTurnstileLoaded";
+      s.async = true;
+      s.onerror = function () { ready = null; reject(new Error("turnstile")); };
+      document.head.appendChild(s);
+    });
+    return ready;
+  };
+})();
+
+// Floating "ask us" button with a contact form. Messages are emailed to the
+// Celah team (Reply-To = sender) and are not stored on the site.
+(function () {
+  if (document.getElementById("admin-app")) return;
+  var LANG = document.documentElement.lang === "en" ? "en" : "id";
+  var T = {
+    id: {
+      open: "Kirim pertanyaan ke tim Celah", close: "Tutup", title: "Ada pertanyaan?",
+      intro: "Kirim pesan langsung ke tim Celah. Kami membalas lewat email.",
+      name: "Nama (opsional)", email: "Email Anda", emailHint: "Dipakai hanya untuk membalas pesan ini.",
+      message: "Pesan", send: "Kirim pesan", sending: "Mengirim…",
+      ok: "Terima kasih! Pesan Anda sudah terkirim. Balasan akan dikirim ke email Anda.",
+      privacy: "Pesan dan email Anda hanya dikirim ke tim Celah dan tidak disimpan di situs ini.",
+      forum: "Pertanyaan umum? Coba juga", forumLink: "Forum", unavailable: "Formulir sedang tidak tersedia. Silakan coba lagi nanti.",
+      wait: "Tunggu verifikasi keamanan selesai, lalu kirim lagi.",
+      errors: { email: "Alamat email tidak valid.", message: "Pesan minimal 10 karakter, maksimal 4000.", links: "Terlalu banyak tautan (maksimal 3).",
+        captcha: "Verifikasi keamanan gagal. Coba lagi.", rate_limited: "Terlalu banyak pesan. Coba lagi nanti.", send_failed: "Pesan gagal terkirim. Coba lagi beberapa saat lagi.",
+        contact_disabled: "Formulir sedang tidak tersedia.", origin: "Permintaan ditolak. Muat ulang halaman." },
+      generic: "Terjadi kesalahan. Coba lagi.", forumHref: "/forum/",
+    },
+    en: {
+      open: "Send a question to the Celah team", close: "Close", title: "Have a question?",
+      intro: "Send a message straight to the Celah team. We reply by email.",
+      name: "Name (optional)", email: "Your email", emailHint: "Only used to reply to this message.",
+      message: "Message", send: "Send message", sending: "Sending…",
+      ok: "Thank you! Your message was sent. We'll reply to your email.",
+      privacy: "Your message and email go only to the Celah team and are not stored on this site.",
+      forum: "General question? Try the", forumLink: "Forum", unavailable: "The form is unavailable right now. Please try again later.",
+      wait: "Wait for the security check to finish, then send again.",
+      errors: { email: "That email address isn't valid.", message: "The message must be 10 to 4000 characters.", links: "Too many links (3 at most).",
+        captcha: "The security check failed. Please try again.", rate_limited: "Too many messages. Please try again later.", send_failed: "The message could not be sent. Please try again shortly.",
+        contact_disabled: "The form is unavailable right now.", origin: "Request refused. Reload the page." },
+      generic: "Something went wrong. Please try again.", forumHref: "/en/forum/",
+    },
+  }[LANG];
+
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === "text") n.textContent = v;
+      else if (k === "class") n.className = v;
+      else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : v);
+    });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  var ICON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm0 .5 8 6.5 8-6.5"/></svg>';
+  var CLOSE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>';
+
+  var fab = el("button", { type: "button", class: "contact-fab", "aria-label": T.open, title: T.open, "aria-expanded": "false", "aria-controls": "contact-panel" });
+  fab.innerHTML = ICON;
+  var panel = el("section", { id: "contact-panel", class: "contact-panel", role: "dialog", "aria-modal": "false", "aria-labelledby": "contact-title", hidden: true });
+  document.body.appendChild(panel);
+  document.body.appendChild(fab);
+
+  var built = false, widgetId = null, siteKey = "";
+  function build() {
+    built = true;
+    var closeBtn = el("button", { type: "button", class: "contact-close", "aria-label": T.close, onclick: toggle });
+    closeBtn.innerHTML = CLOSE;
+    panel.appendChild(el("header", { class: "contact-head" }, [
+      el("div", null, [el("h2", { id: "contact-title", text: T.title }), el("p", { text: T.intro })]),
+      closeBtn,
+    ]));
+    var body = el("div", { class: "contact-body" });
+    panel.appendChild(body);
+    body.appendChild(el("p", { class: "forum-status", text: "…" }));
+    fetch("/api/forum/config", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (c) {
+      body.textContent = "";
+      if (!c.contact) { body.appendChild(el("p", { class: "forum-note", text: T.unavailable })); return; }
+      siteKey = c.siteKey;
+      body.appendChild(form());
+    }).catch(function () { body.textContent = ""; body.appendChild(el("p", { class: "forum-note", text: T.unavailable })); });
+  }
+
+  function field(id, label, input, hint) {
+    input.id = id;
+    if (hint) input.setAttribute("aria-describedby", id + "-h");
+    return el("div", { class: "forum-field" }, [el("label", { for: id, text: label }), input, hint ? el("p", { class: "forum-hint", id: id + "-h", text: hint }) : null]);
+  }
+
+  function form() {
+    var name = el("input", { type: "text", maxlength: "60", autocomplete: "name" });
+    var email = el("input", { type: "email", required: true, maxlength: "254", autocomplete: "email", inputmode: "email" });
+    var msg = el("textarea", { required: true, rows: "5", maxlength: "4000" });
+    var trap = el("input", { type: "text", name: "website", tabindex: "-1", autocomplete: "off" });
+    var widget = el("div", { class: "forum-captcha" });
+    var status = el("p", { class: "forum-msg", role: "status", "aria-live": "polite" });
+    var submit = el("button", { type: "submit", class: "btn btn-primary btn-block", text: T.send });
+    var f = el("form", { class: "contact-form", novalidate: true }, [
+      field("c-name", T.name, name),
+      field("c-email", T.email, email, T.emailHint),
+      field("c-msg", T.message, msg),
+      el("div", { class: "forum-trap", "aria-hidden": "true" }, [trap]),
+      widget, submit, status,
+      el("p", { class: "contact-privacy", text: T.privacy }),
+      el("p", { class: "contact-forum" }, [T.forum + " ", el("a", { href: T.forumHref, text: T.forumLink }), "."]),
+    ]);
+    window.celahTurnstile().then(function (ts) {
+      widgetId = ts.render(widget, { sitekey: siteKey, language: LANG, theme: "light", size: "flexible" });
+    }).catch(function () { status.textContent = T.errors.captcha; });
+
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      status.className = "forum-msg";
+      var token = widgetId !== null && window.turnstile ? window.turnstile.getResponse(widgetId) : "";
+      if (!token) { status.textContent = T.wait; return; }
+      submit.disabled = true; submit.textContent = T.sending;
+      fetch("/api/contact", {
+        method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.value, email: email.value, message: msg.value, website: trap.value, turnstile: token, lang: LANG, page: location.pathname + location.search }),
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var er = new Error(d.error); er.code = d.error; throw er; } });
+      }).then(function () {
+        f.replaceWith(el("p", { class: "forum-msg ok", role: "status", text: T.ok }));
+      }).catch(function (err) {
+        status.className = "forum-msg error";
+        status.textContent = (err && T.errors[err.code]) || T.generic;
+        submit.disabled = false; submit.textContent = T.send;
+        if (window.turnstile && widgetId !== null) window.turnstile.reset(widgetId);
+      });
+    });
+    return f;
+  }
+
+  function toggle() {
+    var open = panel.hidden;
+    panel.hidden = !open;
+    fab.setAttribute("aria-expanded", String(open));
+    fab.classList.toggle("open", open);
+    fab.innerHTML = open ? CLOSE : ICON;
+    fab.setAttribute("aria-label", open ? T.close : T.open);
+    if (open) {
+      if (!built) build();
+      setTimeout(function () { var first = panel.querySelector("input, textarea, button"); if (first) first.focus(); }, 50);
+    } else fab.focus();
+  }
+  fab.addEventListener("click", toggle);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) toggle(); });
+})();

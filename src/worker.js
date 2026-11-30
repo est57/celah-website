@@ -88,13 +88,19 @@ async function route(request, env, url, ctx) {
   if (parts[0] === "forum") {
     if (!env.DB) fail(503, "unavailable");
     if (method === "GET" && parts[1] === "config") {
-      return json({ siteKey: env.TURNSTILE_SITE_KEY || "", posting: Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET), categories: CATEGORIES });
+      const posting = Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET);
+      const contact = posting && Boolean(env.NOTIFY_EMAIL && env.NOTIFY_TO && env.NOTIFY_FROM);
+      return json({ siteKey: env.TURNSTILE_SITE_KEY || "", posting, contact, categories: CATEGORIES });
     }
     if (method === "GET" && parts[1] === "topics" && !parts[2]) return listTopics(env, url);
     if (method === "GET" && parts[1] === "topics" && parts[2] && !parts[3]) return getTopic(env, toId(parts[2]));
     if (method === "POST" && parts[1] === "topics" && !parts[2]) return createTopic(request, env, ctx);
     if (method === "POST" && parts[1] === "topics" && parts[3] === "replies") return createReply(request, env, toId(parts[2]), ctx);
     if (method === "POST" && parts[1] === "report") return createReport(request, env);
+  }
+  if (parts[0] === "contact" && method === "POST" && !parts[1]) {
+    if (!env.DB) fail(503, "unavailable");
+    return sendContact(request, env);
   }
   if (parts[0] === "admin") {
     if (!env.DB) fail(503, "unavailable");
@@ -503,11 +509,14 @@ function base64Utf8(text) {
   return btoa(bin);
 }
 
-function buildMime({ from, to, subject, text }) {
+function buildMime({ from, to, subject, text, replyTo = null, fromName = "Forum Celah" }) {
   const body = base64Utf8(text).replace(/.{1,76}/g, "$&\r\n");
+  // Every header value is either fixed, validated (replyTo matches EMAIL_RE),
+  // or base64-encoded (subject), so posted text can never inject headers.
   return [
-    `From: Forum Celah <${from}>`,
+    `From: ${fromName} <${from}>`,
     `To: <${to}>`,
+    ...(replyTo ? [`Reply-To: <${replyTo}>`] : []),
     `Subject: =?UTF-8?B?${base64Utf8(subject)}?=`,
     `Date: ${new Date().toUTCString()}`,
     `Message-ID: <${crypto.randomUUID()}@celah.org>`,
@@ -517,4 +526,70 @@ function buildMime({ from, to, subject, text }) {
     "",
     body,
   ].join("\r\n");
+}
+
+// ---------- contact form (floating button on every public page) ----------
+// The message is emailed to the moderator with Reply-To set to the sender, so
+// a reply from the inbox goes straight to them. Nothing but a timestamp and a
+// daily IP hash is stored.
+const CONTACT = { message: [10, 4000], name: 60, email: 254, perHour: 3, perDay: 10 };
+const EMAIL_RE = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+
+async function sendContact(request, env) {
+  checkOrigin(request);
+  if (!env.NOTIFY_EMAIL || !env.NOTIFY_TO || !env.NOTIFY_FROM) fail(503, "contact_disabled");
+  const data = await readBody(request);
+  if (data.website) fail(400, "spam");
+  const message = clean(data.message, CONTACT.message, "message");
+  if (countLinks(message) > LIMITS.links) fail(400, "links");
+  const email = typeof data.email === "string" ? data.email.trim() : "";
+  if (email.length > CONTACT.email || !EMAIL_RE.test(email)) fail(400, "email");
+  const name = cleanAuthor(typeof data.name === "string" ? data.name.slice(0, CONTACT.name) : null);
+  const lang = data.lang === "en" ? "en" : "id";
+  let page = typeof data.page === "string" ? data.page : "";
+  page = /^\/[A-Za-z0-9/_\-.?=&#%]{0,200}$/.test(page) ? page : "/";
+
+  await verifyTurnstile(data.turnstile, request, env);
+  const hash = await ipHash(request, env);
+  const now = Date.now();
+  const [hour, day] = await env.DB.batch([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM contact_log WHERE ip_hash = ? AND created_at > ?").bind(hash, now - 3600e3),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM contact_log WHERE ip_hash = ? AND created_at > ?").bind(hash, now - 86400e3),
+  ]);
+  if (hour.results[0].n >= CONTACT.perHour || day.results[0].n >= CONTACT.perDay) fail(429, "rate_limited");
+
+  const who = name ? `${name} <${email}>` : email;
+  const text = [
+    `Pesan baru dari formulir kontak celah.org.`,
+    ``,
+    `Dari    : ${who}`,
+    `Halaman : https://celah.org${page}`,
+    `Bahasa  : ${lang === "en" ? "English" : "Indonesia"}`,
+    ``,
+    `----- Pesan -----`,
+    message,
+    `-----------------`,
+    ``,
+    `Klik Balas untuk menjawab langsung ke ${email}.`,
+    `Pesan ini tidak disimpan di situs. Periksa tautan di dalam pesan sebelum membukanya.`,
+  ].join("\n");
+  const raw = buildMime({
+    from: env.NOTIFY_FROM,
+    to: env.NOTIFY_TO,
+    replyTo: email,
+    fromName: "Kontak Celah",
+    subject: `[Kontak Celah] Pesan dari ${name || email}`,
+    text,
+  });
+  try {
+    await env.NOTIFY_EMAIL.send(new EmailMessage(env.NOTIFY_FROM, env.NOTIFY_TO, raw));
+  } catch (err) {
+    console.error("contact send failed", err && err.message);
+    fail(502, "send_failed");
+  }
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO contact_log (ip_hash, created_at) VALUES (?, ?)").bind(hash, now),
+    env.DB.prepare("DELETE FROM contact_log WHERE created_at < ?").bind(now - 2 * 86400e3),
+  ]);
+  return json({ ok: true }, 201);
 }

@@ -122,19 +122,7 @@
   function errorText(err) { return (err && STR.errors[err.code]) || STR.generic; }
 
   // ---------- Turnstile ----------
-  var turnstileReady = null;
-  function loadTurnstile() {
-    if (turnstileReady) return turnstileReady;
-    turnstileReady = new Promise(function (resolve, reject) {
-      window.celahTurnstileLoaded = function () { resolve(window.turnstile); };
-      var s = document.createElement("script");
-      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=celahTurnstileLoaded";
-      s.async = true;
-      s.onerror = reject;
-      document.head.appendChild(s);
-    });
-    return turnstileReady;
-  }
+  function loadTurnstile() { return window.celahTurnstile(); } // shared loader in main.js
 
   // ---------- navigation ----------
   function go(params, replace) {
