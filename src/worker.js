@@ -1,0 +1,372 @@
+// celah.org Worker: serves the static site and the forum API.
+//
+// Static files come from public/ (env.ASSETS). Only /api/* reaches this code
+// (see run_worker_first in wrangler.jsonc).
+//
+// Bindings and settings:
+//   DB                  D1 database (migrations/)
+//   TURNSTILE_SITE_KEY  public Turnstile site key (var)
+//   TURNSTILE_SECRET    Turnstile secret key (secret)
+//   ADMIN_TOKEN         password for the moderation page (secret, >= 24 chars)
+//   IP_SALT             optional extra salt for hashing IP addresses (secret)
+
+const CATEGORIES = ["pemakaian", "instalasi", "research-gap", "saran", "lainnya"];
+const LIMITS = {
+  title: [5, 150],
+  body: [10, 5000],
+  reply: [2, 3000],
+  author: 40,
+  reason: 300,
+  links: 3,
+  postsPerHour: 6,
+  postsPerDay: 20,
+  reportsPerHour: 10,
+  adminFailuresPerHour: 10,
+  pageSize: 20,
+};
+const ALLOWED_ORIGINS = ["https://celah.org", "https://www.celah.org"];
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    try {
+      return await route(request, env, url);
+    } catch (err) {
+      if (err instanceof HttpError) return json({ error: err.code }, err.status);
+      console.error(err);
+      return json({ error: "server" }, 500);
+    }
+  },
+};
+
+class HttpError extends Error {
+  constructor(status, code) {
+    super(code);
+    this.status = status;
+    this.code = code;
+  }
+}
+const fail = (status, code) => {
+  throw new HttpError(status, code);
+};
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Cross-Origin-Resource-Policy": "same-origin",
+    },
+  });
+}
+
+async function route(request, env, url) {
+  const parts = url.pathname.replace(/\/+$/, "").split("/").slice(2); // ["forum", ...] or ["admin", ...]
+  const method = request.method;
+
+  if (parts[0] === "forum") {
+    if (!env.DB) fail(503, "unavailable");
+    if (method === "GET" && parts[1] === "config") {
+      return json({ siteKey: env.TURNSTILE_SITE_KEY || "", posting: Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET), categories: CATEGORIES });
+    }
+    if (method === "GET" && parts[1] === "topics" && !parts[2]) return listTopics(env, url);
+    if (method === "GET" && parts[1] === "topics" && parts[2] && !parts[3]) return getTopic(env, toId(parts[2]));
+    if (method === "POST" && parts[1] === "topics" && !parts[2]) return createTopic(request, env);
+    if (method === "POST" && parts[1] === "topics" && parts[3] === "replies") return createReply(request, env, toId(parts[2]));
+    if (method === "POST" && parts[1] === "report") return createReport(request, env);
+  }
+  if (parts[0] === "admin") {
+    if (!env.DB) fail(503, "unavailable");
+    await requireAdmin(request, env);
+    if (method === "GET" && parts[1] === "queue") return adminQueue(env);
+    if (method === "POST" && parts[1] === "moderate") return adminModerate(request, env);
+  }
+  fail(404, "not_found");
+}
+
+// ---------- helpers ----------
+function toId(value) {
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id < 1) fail(404, "not_found");
+  return id;
+}
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// The visitor's IP is never stored. Only a hash that changes every day is kept,
+// so spam limits work within a day but a visitor can't be followed over time.
+async function ipHash(request, env) {
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  const day = new Date().toISOString().slice(0, 10);
+  return (await sha256(`${env.IP_SALT || "celah-forum"}|${day}|${ip}`)).slice(0, 32);
+}
+
+function checkOrigin(request) {
+  const origin = request.headers.get("Origin");
+  const host = new URL(request.url).hostname;
+  const local = host === "localhost" || host === "127.0.0.1";
+  if (!origin) fail(403, "origin");
+  if (ALLOWED_ORIGINS.includes(origin)) return;
+  if (local && new URL(origin).hostname === host) return;
+  fail(403, "origin");
+}
+
+async function readBody(request) {
+  if (!(request.headers.get("Content-Type") || "").startsWith("application/json")) fail(415, "content_type");
+  const text = await request.text();
+  if (text.length > 20000) fail(413, "too_large");
+  try {
+    const data = JSON.parse(text);
+    if (!data || typeof data !== "object") throw new Error();
+    return data;
+  } catch {
+    fail(400, "bad_json");
+  }
+}
+
+// Normalise text: strip control characters, collapse excess blank lines, trim.
+function clean(value, [min, max], code) {
+  if (typeof value !== "string") fail(400, code);
+  const text = value
+    .normalize("NFC")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F​-‏‪-‮⁦-⁩]/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (text.length < min || text.length > max) fail(400, code);
+  return text;
+}
+
+function cleanAuthor(value) {
+  if (value == null || value === "") return null;
+  if (typeof value !== "string") fail(400, "author");
+  const name = value.replace(/[\u0000-\u001F\u007F​-‏‪-‮⁦-⁩]/g, "").replace(/\s+/g, " ").trim();
+  if (name.length > LIMITS.author) fail(400, "author");
+  return name || null;
+}
+
+function countLinks(text) {
+  return (text.match(/https?:\/\/|www\./gi) || []).length;
+}
+
+async function verifyTurnstile(token, request, env) {
+  if (!env.TURNSTILE_SECRET || !env.TURNSTILE_SITE_KEY) fail(503, "posting_disabled");
+  if (typeof token !== "string" || !token || token.length > 2048) fail(400, "captcha");
+  const form = new FormData();
+  form.append("secret", env.TURNSTILE_SECRET);
+  form.append("response", token);
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (ip) form.append("remoteip", ip);
+  const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+  const out = await res.json().catch(() => ({}));
+  if (!out.success) fail(400, "captcha");
+}
+
+async function rateLimit(env, hash) {
+  const now = Date.now();
+  const [hour, day] = await env.DB.batch([
+    env.DB.prepare(
+      "SELECT (SELECT COUNT(*) FROM topics WHERE ip_hash = ?1 AND created_at > ?2) + (SELECT COUNT(*) FROM replies WHERE ip_hash = ?1 AND created_at > ?2) AS n"
+    ).bind(hash, now - 3600e3),
+    env.DB.prepare(
+      "SELECT (SELECT COUNT(*) FROM topics WHERE ip_hash = ?1 AND created_at > ?2) + (SELECT COUNT(*) FROM replies WHERE ip_hash = ?1 AND created_at > ?2) AS n"
+    ).bind(hash, now - 86400e3),
+  ]);
+  if (hour.results[0].n >= LIMITS.postsPerHour || day.results[0].n >= LIMITS.postsPerDay) fail(429, "rate_limited");
+}
+
+// ---------- public API ----------
+async function listTopics(env, url) {
+  const category = url.searchParams.get("category");
+  const page = Math.max(1, Math.min(500, Number(url.searchParams.get("page")) || 1));
+  const offset = (page - 1) * LIMITS.pageSize;
+  const filter = CATEGORIES.includes(category) ? category : null;
+  const sql = `SELECT id, category, title, author, reply_count, created_at, last_activity, substr(body, 1, 220) AS excerpt
+    FROM topics WHERE status = 'approved' ${filter ? "AND category = ?1" : ""}
+    ORDER BY last_activity DESC LIMIT ${LIMITS.pageSize + 1} OFFSET ${offset}`;
+  const stmt = filter ? env.DB.prepare(sql).bind(filter) : env.DB.prepare(sql);
+  const { results } = await stmt.all();
+  return json({ topics: results.slice(0, LIMITS.pageSize), page, more: results.length > LIMITS.pageSize });
+}
+
+async function getTopic(env, id) {
+  const topic = await env.DB.prepare(
+    "SELECT id, category, title, body, author, reply_count, created_at, last_activity FROM topics WHERE id = ? AND status = 'approved'"
+  )
+    .bind(id)
+    .first();
+  if (!topic) fail(404, "not_found");
+  const { results } = await env.DB.prepare(
+    "SELECT id, body, author, created_at FROM replies WHERE topic_id = ? AND status = 'approved' ORDER BY created_at ASC LIMIT 500"
+  )
+    .bind(id)
+    .all();
+  return json({ topic, replies: results });
+}
+
+async function createTopic(request, env) {
+  checkOrigin(request);
+  const data = await readBody(request);
+  if (data.website) fail(400, "spam"); // honeypot field, hidden from people
+  const category = CATEGORIES.includes(data.category) ? data.category : fail(400, "category");
+  const title = clean(data.title, LIMITS.title, "title");
+  const body = clean(data.body, LIMITS.body, "body");
+  const author = cleanAuthor(data.author);
+  if (countLinks(title) > 0 || countLinks(body) > LIMITS.links) fail(400, "links");
+  const lang = data.lang === "en" ? "en" : "id";
+  await verifyTurnstile(data.turnstile, request, env);
+  const hash = await ipHash(request, env);
+  await rateLimit(env, hash);
+  const now = Date.now();
+  await env.DB.prepare(
+    "INSERT INTO topics (category, title, body, author, lang, created_at, last_activity, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+  )
+    .bind(category, title, body, author, lang, now, now, hash)
+    .run();
+  return json({ ok: true, status: "pending" }, 201);
+}
+
+async function createReply(request, env, topicId) {
+  checkOrigin(request);
+  const data = await readBody(request);
+  if (data.website) fail(400, "spam");
+  const body = clean(data.body, LIMITS.reply, "body");
+  const author = cleanAuthor(data.author);
+  if (countLinks(body) > LIMITS.links) fail(400, "links");
+  const topic = await env.DB.prepare("SELECT id FROM topics WHERE id = ? AND status = 'approved'").bind(topicId).first();
+  if (!topic) fail(404, "not_found");
+  await verifyTurnstile(data.turnstile, request, env);
+  const hash = await ipHash(request, env);
+  await rateLimit(env, hash);
+  await env.DB.prepare("INSERT INTO replies (topic_id, body, author, created_at, ip_hash) VALUES (?, ?, ?, ?, ?)")
+    .bind(topicId, body, author, Date.now(), hash)
+    .run();
+  return json({ ok: true, status: "pending" }, 201);
+}
+
+async function createReport(request, env) {
+  checkOrigin(request);
+  const data = await readBody(request);
+  const kind = data.kind === "topic" || data.kind === "reply" ? data.kind : fail(400, "kind");
+  const id = toId(data.id);
+  const reason = typeof data.reason === "string" ? data.reason.slice(0, LIMITS.reason).trim() || null : null;
+  const hash = await ipHash(request, env);
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE ip_hash = ? AND created_at > ?")
+    .bind(hash, Date.now() - 3600e3)
+    .first();
+  if (recent.n >= LIMITS.reportsPerHour) fail(429, "rate_limited");
+  const table = kind === "topic" ? "topics" : "replies";
+  const exists = await env.DB.prepare(`SELECT id FROM ${table} WHERE id = ? AND status = 'approved'`).bind(id).first();
+  if (!exists) fail(404, "not_found");
+  await env.DB.prepare("INSERT INTO reports (kind, target_id, reason, created_at, ip_hash) VALUES (?, ?, ?, ?, ?)")
+    .bind(kind, id, reason, Date.now(), hash)
+    .run();
+  return json({ ok: true }, 201);
+}
+
+// ---------- admin ----------
+function safeEqual(a, b) {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i % x.length] || 0) ^ (y[i % y.length] || 0);
+  return diff === 0;
+}
+
+async function requireAdmin(request, env) {
+  if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24) fail(503, "admin_disabled");
+  const hash = await ipHash(request, env);
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_failures WHERE ip_hash = ? AND created_at > ?")
+    .bind(hash, Date.now() - 3600e3)
+    .first();
+  if (recent.n >= LIMITS.adminFailuresPerHour) fail(429, "rate_limited");
+  const header = request.headers.get("Authorization") || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!token || !safeEqual(token, env.ADMIN_TOKEN)) {
+    await env.DB.prepare("INSERT INTO admin_failures (ip_hash, created_at) VALUES (?, ?)").bind(hash, Date.now()).run();
+    fail(401, "unauthorized");
+  }
+  if (request.method !== "GET") checkOrigin(request);
+}
+
+async function adminQueue(env) {
+  const [topics, replies, reports, recent] = await env.DB.batch([
+    env.DB.prepare(
+      "SELECT id, category, title, body, author, lang, created_at FROM topics WHERE status = 'pending' ORDER BY created_at ASC LIMIT 100"
+    ),
+    env.DB.prepare(
+      `SELECT r.id, r.topic_id, r.body, r.author, r.created_at, t.title AS topic_title
+       FROM replies r JOIN topics t ON t.id = r.topic_id WHERE r.status = 'pending' ORDER BY r.created_at ASC LIMIT 100`
+    ),
+    env.DB.prepare(
+      `SELECT rp.id, rp.kind, rp.target_id, rp.reason, rp.created_at,
+         CASE rp.kind WHEN 'topic' THEN (SELECT title || char(10) || body FROM topics WHERE id = rp.target_id)
+                      ELSE (SELECT body FROM replies WHERE id = rp.target_id) END AS content,
+         CASE rp.kind WHEN 'topic' THEN rp.target_id ELSE (SELECT topic_id FROM replies WHERE id = rp.target_id) END AS topic_id
+       FROM reports rp WHERE rp.resolved = 0 ORDER BY rp.created_at ASC LIMIT 100`
+    ),
+    env.DB.prepare(
+      "SELECT id, category, title, author, reply_count, created_at FROM topics WHERE status = 'approved' ORDER BY created_at DESC LIMIT 30"
+    ),
+  ]);
+  return json({ topics: topics.results, replies: replies.results, reports: reports.results, recent: recent.results });
+}
+
+async function adminModerate(request, env) {
+  const data = await readBody(request);
+  const action = data.action;
+  const id = toId(data.id);
+  const now = Date.now();
+
+  if (data.kind === "report" && action === "dismiss") {
+    await env.DB.prepare("UPDATE reports SET resolved = 1 WHERE id = ?").bind(id).run();
+    return json({ ok: true });
+  }
+  if (data.kind === "topic") {
+    if (action === "approve") {
+      await env.DB.prepare("UPDATE topics SET status = 'approved', last_activity = ? WHERE id = ? AND status <> 'approved'").bind(now, id).run();
+    } else if (action === "reject") {
+      await env.DB.prepare("UPDATE topics SET status = 'rejected' WHERE id = ?").bind(id).run();
+      await env.DB.prepare("UPDATE reports SET resolved = 1 WHERE kind = 'topic' AND target_id = ?").bind(id).run();
+    } else if (action === "delete") {
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM reports WHERE kind = 'reply' AND target_id IN (SELECT id FROM replies WHERE topic_id = ?)").bind(id),
+        env.DB.prepare("DELETE FROM replies WHERE topic_id = ?").bind(id),
+        env.DB.prepare("DELETE FROM reports WHERE kind = 'topic' AND target_id = ?").bind(id),
+        env.DB.prepare("DELETE FROM topics WHERE id = ?").bind(id),
+      ]);
+    } else fail(400, "action");
+    return json({ ok: true });
+  }
+  if (data.kind === "reply") {
+    const reply = await env.DB.prepare("SELECT topic_id, status FROM replies WHERE id = ?").bind(id).first();
+    if (!reply) fail(404, "not_found");
+    const recount = env.DB.prepare(
+      "UPDATE topics SET reply_count = (SELECT COUNT(*) FROM replies WHERE topic_id = ?1 AND status = 'approved') WHERE id = ?1"
+    ).bind(reply.topic_id);
+    if (action === "approve") {
+      await env.DB.batch([
+        env.DB.prepare("UPDATE replies SET status = 'approved' WHERE id = ?").bind(id),
+        recount,
+        env.DB.prepare("UPDATE topics SET last_activity = ? WHERE id = ?").bind(now, reply.topic_id),
+      ]);
+    } else if (action === "reject" || action === "delete") {
+      await env.DB.batch([
+        action === "reject"
+          ? env.DB.prepare("UPDATE replies SET status = 'rejected' WHERE id = ?").bind(id)
+          : env.DB.prepare("DELETE FROM replies WHERE id = ?").bind(id),
+        env.DB.prepare("UPDATE reports SET resolved = 1 WHERE kind = 'reply' AND target_id = ?").bind(id),
+        recount,
+      ]);
+    } else fail(400, "action");
+    return json({ ok: true });
+  }
+  fail(400, "kind");
+}

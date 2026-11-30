@@ -1,13 +1,33 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "celah-website",
+  "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
   "build": {
     "command": "node scripts/build.mjs"
   },
   "assets": {
     "directory": "./public",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "html_handling": "auto-trailing-slash"
+    "html_handling": "auto-trailing-slash",
+    // Only the forum API runs the Worker; every other path is a static file.
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "celah-forum",
+      "database_id": "4fec7f09-842a-49d5-9b80-a463c73a04e2",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Public Turnstile site key. Secrets (TURNSTILE_SECRET, ADMIN_TOKEN) are set in
+  // the Cloudflare dashboard, never in this file.
+  "vars": {
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGZBBPNDhFKVE8Dk"
+  },
+  "observability": {
+    "enabled": true
   }
 }

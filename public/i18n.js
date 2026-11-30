@@ -41,7 +41,7 @@
     if (alt) {
       var target = new URL(alt.href);
       if (target.pathname !== location.pathname) {
-        location.replace(target.pathname + location.hash);
+        location.replace(target.pathname + location.search + location.hash);
         return;
       }
     }

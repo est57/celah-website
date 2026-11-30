@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local development (npx wrangler dev).
+# These are Cloudflare's official Turnstile TEST keys: they always pass and
+# must never be used in production.
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+# Local-only moderation password (any value of 24+ characters).
+ADMIN_TOKEN=local-dev-admin-token-change-me

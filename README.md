@@ -53,3 +53,34 @@ Mengubah teks:
 - `public/main.js`: tombol unduh sesuai sistem operasi, versi, dan tautan unduhan terbaru dari rilis GitHub
 - `public/styles.css`: tampilan
 - `public/assets/`: screenshot aplikasi (WebP), ikon, dan gambar pratinjau tautan `og-id.png` / `og-en.png` (1200×630)
+
+## Forum (`/forum/`, `/en/forum/`)
+
+Forum tanpa login. Setiap topik dan balasan masuk antrean dan baru tampil setelah disetujui moderator.
+
+- `src/worker.js`: API forum di `/api/forum/*` dan `/api/admin/*`. Semua path lain tetap dilayani sebagai file statis.
+- `migrations/`: skema database D1 `celah-forum`.
+- `public/forum.js`: tampilan forum. Isi kiriman selalu ditampilkan sebagai teks biasa, tidak pernah sebagai HTML.
+- `public/admin.js`: halaman moderator `/forum/admin/` (tidak diindeks mesin pencari).
+- Anti-spam: Cloudflare Turnstile, honeypot, maksimal 3 tautan per kiriman, 6 kiriman per jam dan 20 per hari per pengunjung, serta pemeriksaan asal permintaan.
+- Privasi: alamat IP tidak disimpan, hanya hash yang berganti setiap hari. Tidak ada cookie.
+
+Pengaturan di Cloudflare (Workers & Pages › celah-website › Settings › Variables and Secrets):
+
+| Nama | Jenis | Isi |
+| --- | --- | --- |
+| `TURNSTILE_SITE_KEY` | di `wrangler.jsonc` (`vars`) | Site key widget Turnstile (publik) |
+| `TURNSTILE_SECRET` | Secret | Secret key widget Turnstile |
+| `ADMIN_TOKEN` | Secret | Kata sandi halaman moderator, minimal 24 karakter |
+
+Tanpa `TURNSTILE_SECRET`, forum tetap bisa dibaca tetapi pengiriman dinonaktifkan. Tanpa `ADMIN_TOKEN`, halaman moderator nonaktif.
+
+Pengembangan lokal:
+
+```bash
+cp .dev.vars.example .dev.vars
+npx wrangler d1 migrations apply celah-forum --local
+npx wrangler dev --port 5055
+```
+
+Perubahan skema: buat file baru di `migrations/`, lalu jalankan `npx wrangler d1 migrations apply celah-forum --remote` sebelum push.

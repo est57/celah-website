@@ -171,6 +171,7 @@ function translate(html) {
     .replaceAll("/assets/og-id.png", "/assets/og-en.png")
     .replaceAll('href="/#', 'href="/en/#')
     .replaceAll('href="/instalasi/"', 'href="/en/install/"')
+    .replaceAll('href="/forum/"', 'href="/en/forum/"')
     .replace('<a href="/" class="brand" data-home', '<a href="/en/" class="brand" data-home')
     .replace(/(<a href="\/" hreflang="id"[^>]*?) aria-current="true"/, "$1")
     .replace(/(<a href="\/en\/" hreflang="en" lang="en" data-lang="en")/, '$1 aria-current="true"');
@@ -349,8 +350,177 @@ ${assetTags("main.js")}
 `;
 }
 
+
+// ---------- Forum pages (content is loaded by forum.js from /api/forum/) ----------
+const FORUM = { id: "/forum/", en: "/en/forum/" };
+const FORUM_TEXT = {
+  id: {
+    title: "Forum Celah: Tanya Jawab Research Gap dan Analisis Bibliometrik",
+    desc: "Forum diskusi Celah tanpa login: tanya pemakaian aplikasi, instalasi, research gap, dan analisis bibliometrik, atau usulkan fitur baru.",
+    kicker: "Forum",
+    h1: "Diskusi tanpa perlu akun",
+    lead: "Tanyakan pemakaian Celah, minta bantuan instalasi, diskusikan research gap, atau usulkan fitur. Tidak perlu login; cukup tulis, dan nama boleh dikosongkan.",
+    rulesTitle: "Aturan forum",
+    rules: [
+      "Setiap topik dan balasan ditinjau moderator sebelum tampil, biasanya dalam 1–2 hari.",
+      "Jaga sopan santun. Tidak boleh SARA, ujaran kebencian, pelecehan, konten dewasa, atau promosi/spam.",
+      "Jangan menulis data pribadi: nomor HP, alamat, NIK, email, atau kata sandi, baik milik Anda maupun orang lain.",
+      "Jangan mengunggah naskah atau data penelitian yang belum boleh dipublikasikan.",
+      "Untuk laporan bug yang teknis, Anda juga bisa memakai GitHub Issues.",
+      "Moderator berhak menolak atau menghapus kiriman yang melanggar aturan.",
+    ],
+    privacyTitle: "Privasi",
+    privacy:
+      "Yang disimpan hanya nama yang Anda isi (boleh kosong), isi kiriman, dan waktunya. Alamat IP tidak disimpan; hanya sidik jari acaknya yang berganti setiap hari untuk membatasi spam. Forum ini tidak memakai cookie. Verifikasi keamanan memakai Cloudflare Turnstile.",
+    noscript: "Forum membutuhkan JavaScript. Aktifkan JavaScript di browser Anda.",
+  },
+  en: {
+    title: "Celah Forum: Questions on Research Gaps and Bibliometric Analysis",
+    desc: "The Celah discussion forum, no login needed: ask about using the app, installing it, research gaps, and bibliometric analysis, or suggest new features.",
+    kicker: "Forum",
+    h1: "Discuss without an account",
+    lead: "Ask how to use Celah, get help installing it, discuss research gaps, or suggest features. No login needed; just write, and your name is optional.",
+    rulesTitle: "Forum rules",
+    rules: [
+      "Every topic and reply is reviewed by a moderator before it appears, usually within 1–2 days.",
+      "Be respectful. No hate speech, harassment, adult content, or promotion/spam.",
+      "Don't post personal data: phone numbers, addresses, ID numbers, email addresses, or passwords, yours or anyone else's.",
+      "Don't post manuscripts or research data that are not yet cleared for publication.",
+      "For technical bug reports you can also use GitHub Issues.",
+      "Moderators may reject or remove posts that break these rules.",
+    ],
+    privacyTitle: "Privacy",
+    privacy:
+      "We only store the name you enter (optional), your message, and its time. Your IP address is not stored; only a random fingerprint that changes every day is kept to limit spam. The forum uses no cookies. The security check uses Cloudflare Turnstile.",
+    noscript: "The forum needs JavaScript. Please turn on JavaScript in your browser.",
+  },
+};
+
+function pageShell({ home, lang, path, title, desc, alternates, robots = "index, follow, max-image-preview:large", type = "website", ld, body, scripts }) {
+  const url = `${SITE}${path}`;
+  const header = home.match(/<header class="nav"[\s\S]*?<\/header>/)[0];
+  const footer = home.match(/<footer class="footer">[\s\S]*?<\/footer>/)[0];
+  const assetTags = (name) => home.match(new RegExp(`<[^>]+/${name}\\?v=[0-9a-f]+[^>]*>(</script>)?`))?.[0] ?? "";
+  const image = `${SITE}/assets/og-${lang}.png`;
+  let nav = header;
+  let alt = "";
+  if (alternates) {
+    alt = `\n  <link rel="alternate" hreflang="id" href="${SITE}${alternates.id}">\n  <link rel="alternate" hreflang="en" href="${SITE}${alternates.en}">\n  <link rel="alternate" hreflang="x-default" href="${SITE}${alternates.id}">`;
+    nav = nav
+      .replace(/(<a href=")[^"]*(" hreflang="id")/, `$1${alternates.id}$2`)
+      .replace(/(<a href=")[^"]*(" hreflang="en")/, `$1${alternates.en}$2`);
+  }
+  return `<!doctype html>
+<html lang="${lang}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(desc)}">
+  <meta name="theme-color" content="#f4f3f0">
+  <meta name="robots" content="${robots}">
+  <link rel="canonical" href="${url}">${alt}
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/icon-512.png">
+  <meta property="og:type" content="${type}">
+  <meta property="og:site_name" content="Celah">
+  <meta property="og:url" content="${url}">
+  <meta property="og:locale" content="${DOC_UI[lang].locale}">
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(desc)}">
+  <meta property="og:image" content="${image}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="${image}">${ld ? `\n  <script type="application/ld+json">\n${jsonLd(ld)}\n  </script>` : ""}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+  ${assetTags("styles.css")}
+  ${assetTags("i18n.js")}
+</head>
+<body>
+
+${nav}
+
+${body}
+
+${footer}
+
+${assetTags("main.js")}
+${scripts.map((s) => `<script src="/${s}" defer></script>`).join("\n")}
+</body>
+</html>
+`;
+}
+
+function forumPage(home, lang) {
+  const t = FORUM_TEXT[lang];
+  return pageShell({
+    home,
+    lang,
+    path: FORUM[lang],
+    title: t.title,
+    desc: t.desc,
+    alternates: FORUM,
+    ld: {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: t.title,
+      description: t.desc,
+      url: `${SITE}${FORUM[lang]}`,
+      inLanguage: lang,
+      isPartOf: { "@id": `${SITE}/#website` },
+      about: { "@id": `${SITE}/#app` },
+    },
+    body: `<main class="forum">
+  <div class="wrap">
+    <header class="forum-head">
+      <p class="kicker">${t.kicker}</p>
+      <h1>${esc(t.h1)}</h1>
+      <p class="forum-lead">${esc(t.lead)}</p>
+      <details class="notice forum-rules">
+        <summary>${esc(t.rulesTitle)}</summary>
+        <ul>
+${t.rules.map((r) => `          <li>${esc(r)}</li>`).join("\n")}
+        </ul>
+        <p><b>${esc(t.privacyTitle)}.</b> ${esc(t.privacy)}</p>
+      </details>
+    </header>
+    <div id="forum-app" class="forum-app" aria-live="polite">
+      <noscript><p class="forum-note">${esc(t.noscript)}</p></noscript>
+    </div>
+  </div>
+</main>`,
+    scripts: ["forum.js"],
+  });
+}
+
+function adminPage(home) {
+  return pageShell({
+    home,
+    lang: "id",
+    path: "/forum/admin/",
+    title: "Moderasi Forum – Celah",
+    desc: "Halaman moderator forum Celah.",
+    robots: "noindex, nofollow",
+    body: `<main class="forum">
+  <div class="wrap">
+    <header class="forum-head">
+      <p class="kicker">Moderator</p>
+      <h1>Moderasi forum</h1>
+    </header>
+    <div id="admin-app" class="forum-app"></div>
+  </div>
+</main>`,
+    scripts: ["admin.js"],
+  });
+}
+
 const INSTALL = { id: "/instalasi/", en: "/en/install/" };
 const docs = (home, homeEn) => ({
+  [`${SITE}/forum/`]: forumPage(home, "id"),
+  [`${SITE}/en/forum/`]: forumPage(homeEn, "en"),
   [`${SITE}/panduan/`]: docPage({
     home,
     lang: "id",
@@ -395,14 +565,15 @@ ${[`${SITE}/`, `${SITE}/en/`]
   </url>`
   )
   .join("\n")}
-${[INSTALL.id, INSTALL.en]
+${[INSTALL, FORUM]
+  .flatMap((pair) => [pair.id, pair.en].map((path) => [path, pair]))
   .map(
-    (path) => `  <url>
+    ([path, pair]) => `  <url>
     <loc>${SITE}${path}</loc>
     <lastmod>${today}</lastmod>
-    <xhtml:link rel="alternate" hreflang="id" href="${SITE}${INSTALL.id}"/>
-    <xhtml:link rel="alternate" hreflang="en" href="${SITE}${INSTALL.en}"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${INSTALL.id}"/>
+    <xhtml:link rel="alternate" hreflang="id" href="${SITE}${pair.id}"/>
+    <xhtml:link rel="alternate" hreflang="en" href="${SITE}${pair.en}"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${pair.id}"/>
   </url>`
   )
   .join("\n")}
@@ -414,7 +585,7 @@ ${[INSTALL.id, INSTALL.en]
 `;
 
 // ---------- 6. Cache busting + write ----------
-const ASSETS = ["styles.css", "i18n.js", "main.js"];
+const ASSETS = ["styles.css", "i18n.js", "main.js", "forum.js", "admin.js"];
 const hashes = Object.fromEntries(
   ASSETS.map((a) => [a, createHash("sha256").update(readFileSync(join(PUBLIC, a))).digest("hex").slice(0, 10)])
 );
@@ -437,6 +608,7 @@ const PAGES = {
   [`${SITE}/en/`]: fingerprint(stamp(enHtml)),
 };
 for (const [url, html] of Object.entries(docs(stamp(idHtml), stamp(enHtml)))) PAGES[url] = fingerprint(stamp(html));
+write(join(PUBLIC, "forum", "admin", "index.html"), stamp(adminPage(stamp(idHtml))));
 for (const [url, html] of Object.entries(PAGES)) {
   write(join(PUBLIC, new URL(url).pathname, "index.html"), html);
 }
