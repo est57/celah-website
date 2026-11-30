@@ -170,6 +170,7 @@ function translate(html) {
     .replace('<meta property="og:locale:alternate" content="en_US">', '<meta property="og:locale:alternate" content="id_ID">')
     .replaceAll("/assets/og-id.png", "/assets/og-en.png")
     .replaceAll('href="/#', 'href="/en/#')
+    .replaceAll('href="/instalasi/"', 'href="/en/install/"')
     .replace('<a href="/" class="brand" data-home', '<a href="/en/" class="brand" data-home')
     .replace(/(<a href="\/" hreflang="id"[^>]*?) aria-current="true"/, "$1")
     .replace(/(<a href="\/en\/" hreflang="en" lang="en" data-lang="en")/, '$1 aria-current="true"');
@@ -186,7 +187,8 @@ function inline(text) {
   s = s
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?=[^*\w]|$)/g, "$1<em>$2</em>")
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, '<a href="$2">$1</a>');
   return s.replace(/\u0000(\d+)\u0000/g, (m, i) => `<code>${codes[i]}</code>`);
 }
 const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -208,6 +210,16 @@ function markdown(md) {
       if (level === 2) toc.push({ id, text: m[2] });
       out.push(`<h${level} id="${id}">${inline(m[2])}</h${level}>`);
       i++;
+    } else if (line.startsWith("```")) {
+      const code = [];
+      i++;
+      while (i < lines.length && !lines[i].startsWith("```")) code.push(lines[i++]);
+      i++;
+      out.push(`<pre class="code"><code>${esc(code.join("\n"))}</code></pre>`);
+    } else if (line.startsWith(">")) {
+      const quote = [];
+      while (i < lines.length && lines[i].startsWith(">")) quote.push(lines[i++].replace(/^>\s?/, ""));
+      out.push(`<div class="callout"><p>${inline(quote.join(" "))}</p></div>`);
     } else if (line.startsWith("|")) {
       const rows = [];
       while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
@@ -221,6 +233,7 @@ function markdown(md) {
       );
     } else if (/^(\d+\.|-)\s/.test(line)) {
       const ordered = /^\d+\./.test(line);
+      const start = ordered ? parseInt(line, 10) : 1;
       const items = [];
       while (i < lines.length && (/^(\d+\.|-)\s/.test(lines[i]) || (/^\s+\S/.test(lines[i]) && items.length))) {
         if (/^(\d+\.|-)\s/.test(lines[i])) items.push(lines[i].replace(/^(\d+\.|-)\s+/, ""));
@@ -228,37 +241,55 @@ function markdown(md) {
         i++;
       }
       const tag = ordered ? "ol" : "ul";
-      out.push(`<${tag}>\n${items.map((it) => `<li>${inline(it)}</li>`).join("\n")}\n</${tag}>`);
+      out.push(`<${tag}${start > 1 ? ` start="${start}"` : ""}>\n${items.map((it) => `<li>${inline(it)}</li>`).join("\n")}\n</${tag}>`);
     } else {
       const para = [];
-      while (i < lines.length && lines[i].trim() && !/^(#{1,3}\s|\||(\d+\.|-)\s)/.test(lines[i])) para.push(lines[i++].trim());
+      while (i < lines.length && lines[i].trim() && !/^(#{1,3}\s|\||(\d+\.|-)\s|```|>)/.test(lines[i])) para.push(lines[i++].trim());
       out.push(`<p>${inline(para.join(" "))}</p>`);
     }
   }
   return { title, toc, body: out.join("\n") };
 }
 
-function guidePage(home) {
-  const g = markdown(guideMd);
+const DOC_UI = {
+  id: { toc: "Daftar isi", download: "Unduh Celah", home: "/#unduh", version: "Versi", locale: "id_ID" },
+  en: { toc: "Contents", download: "Download Celah", home: "/en/#unduh", version: "Version", locale: "en_US" },
+};
+
+// A documentation page (guide, install guide) built from Markdown, using the
+// header and footer of the home page in the same language.
+function docPage({ home, lang, path, md, title, desc, alternates = null, source = "" }) {
+  const g = markdown(md);
+  const ui = DOC_UI[lang];
+  const url = `${SITE}${path}`;
   const header = home.match(/<header class="nav"[\s\S]*?<\/header>/)[0];
   const footer = home.match(/<footer class="footer">[\s\S]*?<\/footer>/)[0];
   const assetTags = (name) => home.match(new RegExp(`<[^>]+/${name}\\?v=[0-9a-f]+[^>]*>(</script>)?`))?.[0] ?? "";
-  const desc =
-    "Panduan lengkap Celah: cara mengumpulkan dan merapikan data Scopus, Web of Science, PubMed, dan OpenAlex, menjalankan analisis bibliometrik, menemukan research gap, dan menyusun draf laporan.";
-  const title = "Panduan Celah: Cara Mencari Research Gap dan Analisis Bibliometrik";
+  const image = `${SITE}/assets/og-${lang}.png`;
+  const alt = alternates
+    ? `\n  <link rel="alternate" hreflang="id" href="${SITE}${alternates.id}">\n  <link rel="alternate" hreflang="en" href="${SITE}${alternates.en}">\n  <link rel="alternate" hreflang="x-default" href="${SITE}${alternates.id}">`
+    : "";
+  // Point the ID/EN switch at this page's own translation when there is one.
+  let nav = header;
+  if (alternates) {
+    nav = nav
+      .replace(/(<a href=")[^"]*(" hreflang="id")/, `$1${alternates.id}$2`)
+      .replace(/(<a href=")[^"]*(" hreflang="en")/, `$1${alternates.en}$2`);
+  }
   const ld = {
     "@context": "https://schema.org",
     "@type": "TechArticle",
     headline: title,
     description: desc,
-    inLanguage: "id",
-    url: `${SITE}/panduan/`,
-    image: `${SITE}/assets/og-id.png`,
+    inLanguage: lang,
+    url,
+    image,
+    dateModified: new Date().toISOString().slice(0, 10),
     about: { "@id": `${SITE}/#app` },
     isPartOf: { "@id": `${SITE}/#website` },
   };
   return `<!doctype html>
-<html lang="id">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -266,20 +297,20 @@ function guidePage(home) {
   <meta name="description" content="${esc(desc)}">
   <meta name="theme-color" content="#f4f3f0">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="canonical" href="${SITE}/panduan/">
+  <link rel="canonical" href="${url}">${alt}
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/assets/icon-512.png">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Celah">
-  <meta property="og:url" content="${SITE}/panduan/">
-  <meta property="og:locale" content="id_ID">
+  <meta property="og:url" content="${url}">
+  <meta property="og:locale" content="${ui.locale}">
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(desc)}">
-  <meta property="og:image" content="${SITE}/assets/og-id.png">
+  <meta property="og:image" content="${image}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="${SITE}/assets/og-id.png">
+  <meta name="twitter:image" content="${image}">
   <script type="application/ld+json">
 ${jsonLd(ld)}
   </script>
@@ -291,22 +322,21 @@ ${jsonLd(ld)}
 </head>
 <body>
 
-${header}
+${nav}
 
 <main class="guide">
   <div class="wrap guide-layout">
-    <aside class="guide-toc" aria-label="Daftar isi">
-      <p class="guide-toc-title">Daftar isi</p>
+    <aside class="guide-toc" aria-label="${ui.toc}">
+      <p class="guide-toc-title">${ui.toc}</p>
       <ol>
 ${g.toc.map((h) => `        <li><a href="#${h.id}">${inline(h.text.replace(/^\d+\.\s*/, ""))}</a></li>`).join("\n")}
       </ol>
-      <a class="btn btn-primary btn-block" href="/#unduh">Unduh Celah</a>
+      <a class="btn btn-primary btn-block" href="${ui.home}">${ui.download}</a>
     </aside>
     <article class="prose">
-      <p class="kicker">Versi ${esc(version)}</p>
-      <h1>${inline(g.title || "Panduan Celah")}</h1>
-${g.body}
-      <p class="guide-source">Panduan ini juga tersedia di <a href="https://github.com/${REPO}/blob/main/docs/PANDUAN.md" target="_blank" rel="noopener">GitHub</a>.</p>
+      <p class="kicker">${ui.version} ${esc(version)}</p>
+      <h1>${inline(g.title)}</h1>
+${g.body}${source ? `\n      <p class="guide-source">${source}</p>` : ""}
     </article>
   </div>
 </main>
@@ -318,6 +348,37 @@ ${assetTags("main.js")}
 </html>
 `;
 }
+
+const INSTALL = { id: "/instalasi/", en: "/en/install/" };
+const docs = (home, homeEn) => ({
+  [`${SITE}/panduan/`]: docPage({
+    home,
+    lang: "id",
+    path: "/panduan/",
+    md: guideMd,
+    title: "Panduan Celah: Cara Mencari Research Gap dan Analisis Bibliometrik",
+    desc: "Panduan lengkap Celah: cara mengumpulkan dan merapikan data Scopus, Web of Science, PubMed, dan OpenAlex, menjalankan analisis bibliometrik, menemukan research gap, dan menyusun draf laporan.",
+    source: `Panduan ini juga tersedia di <a href="https://github.com/${REPO}/blob/main/docs/PANDUAN.md" target="_blank" rel="noopener">GitHub</a>.`,
+  }),
+  [`${SITE}/instalasi/`]: docPage({
+    home,
+    lang: "id",
+    path: INSTALL.id,
+    md: read(join(CONTENT, "instalasi.md")),
+    alternates: INSTALL,
+    title: "Cara Install Celah di Windows, macOS, dan Linux (Mengatasi Peringatan Keamanan)",
+    desc: "Langkah demi langkah memasang Celah di Windows, macOS, dan Linux, termasuk cara mengatasi peringatan SmartScreen, \"Apple tidak dapat memeriksa\", dan izin AppImage.",
+  }),
+  [`${SITE}/en/install/`]: docPage({
+    home: homeEn,
+    lang: "en",
+    path: INSTALL.en,
+    md: read(join(CONTENT, "install-en.md")),
+    alternates: INSTALL,
+    title: "How to Install Celah on Windows, macOS, and Linux (Security Warnings Explained)",
+    desc: "Step-by-step install guide for Celah on Windows, macOS, and Linux, including how to get past SmartScreen, the \"Apple cannot check it\" warning, and AppImage permissions.",
+  }),
+});
 
 // ---------- 5. Sitemap ----------
 const today = new Date().toISOString().slice(0, 10);
@@ -331,6 +392,17 @@ ${[`${SITE}/`, `${SITE}/en/`]
     <xhtml:link rel="alternate" hreflang="id" href="${SITE}/"/>
     <xhtml:link rel="alternate" hreflang="en" href="${SITE}/en/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/"/>
+  </url>`
+  )
+  .join("\n")}
+${[INSTALL.id, INSTALL.en]
+  .map(
+    (path) => `  <url>
+    <loc>${SITE}${path}</loc>
+    <lastmod>${today}</lastmod>
+    <xhtml:link rel="alternate" hreflang="id" href="${SITE}${INSTALL.id}"/>
+    <xhtml:link rel="alternate" hreflang="en" href="${SITE}${INSTALL.en}"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${INSTALL.id}"/>
   </url>`
   )
   .join("\n")}
@@ -363,11 +435,11 @@ const fingerprint = (html) => {
 const PAGES = {
   [`${SITE}/`]: fingerprint(stamp(idHtml)),
   [`${SITE}/en/`]: fingerprint(stamp(enHtml)),
-  [`${SITE}/panduan/`]: fingerprint(stamp(guidePage(stamp(idHtml)))),
 };
-write(ID_PATH, PAGES[`${SITE}/`]);
-write(join(PUBLIC, "en", "index.html"), PAGES[`${SITE}/en/`]);
-write(join(PUBLIC, "panduan", "index.html"), PAGES[`${SITE}/panduan/`]);
+for (const [url, html] of Object.entries(docs(stamp(idHtml), stamp(enHtml)))) PAGES[url] = fingerprint(stamp(html));
+for (const [url, html] of Object.entries(PAGES)) {
+  write(join(PUBLIC, new URL(url).pathname, "index.html"), html);
+}
 write(join(PUBLIC, "404.html"), stamp(read(join(PUBLIC, "404.html"))));
 write(join(PUBLIC, "sitemap.xml"), sitemap);
 console.log(`build ok: version ${version}, ${Object.entries(hashes).map(([a, h]) => `${a}?v=${h}`).join(", ")}`);

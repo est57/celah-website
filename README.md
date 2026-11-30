@@ -42,7 +42,8 @@ Mengubah teks:
 - Teks Indonesia: langsung di `public/index.html`. Elemen yang diterjemahkan punya atribut `data-i18n="kunci"`.
 - Teks Inggris: `content/en.json`, dengan kunci yang sama.
 - FAQ (dua bahasa): `content/faq.json`.
-- Jangan mengedit `public/en/index.html` atau `public/panduan/index.html` secara manual; keduanya ditimpa saat build.
+- Panduan instalasi: `content/instalasi.md` (Indonesia, halaman `/instalasi/`) dan `content/install-en.md` (Inggris, halaman `/en/install/`). Mendukung judul, daftar, tabel, blok perintah (```), dan kotak catatan (baris diawali `>`).
+- Jangan mengedit `public/en/`, `public/panduan/`, `public/instalasi/`, atau `public/en/install/` secara manual; semuanya ditimpa saat build.
 
 ## Isi
 

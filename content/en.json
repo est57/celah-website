@@ -102,5 +102,9 @@
   "og.alt": "Celah: an app for finding research gaps backed by document evidence",
   "faq.title": "Frequently <strong>asked questions</strong>",
   "hero.dl": "Download Celah",
-  "hero.note": "Available for macOS, Windows, and Linux"
+  "hero.note": "Available for macOS, Windows, and Linux",
+  "dl.guideTitle": "Installing for the first time?",
+  "dl.guideText": "Follow the step-by-step install guide for Windows, macOS, and Linux, including how to get past the security warnings.",
+  "dl.guideLink": "See the full install guide with steps and fixes →",
+  "ft.install": "Install guide"
 }

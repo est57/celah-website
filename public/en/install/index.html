@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="celah-build" content="fb671833d595f039">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to Install Celah on Windows, macOS, and Linux (Security Warnings Explained)</title>
+  <meta name="description" content="Step-by-step install guide for Celah on Windows, macOS, and Linux, including how to get past SmartScreen, the &quot;Apple cannot check it&quot; warning, and AppImage permissions.">
+  <meta name="theme-color" content="#f4f3f0">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://celah.org/en/install/">
+  <link rel="alternate" hreflang="id" href="https://celah.org/instalasi/">
+  <link rel="alternate" hreflang="en" href="https://celah.org/en/install/">
+  <link rel="alternate" hreflang="x-default" href="https://celah.org/instalasi/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/icon-512.png">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Celah">
+  <meta property="og:url" content="https://celah.org/en/install/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="How to Install Celah on Windows, macOS, and Linux (Security Warnings Explained)">
+  <meta property="og:description" content="Step-by-step install guide for Celah on Windows, macOS, and Linux, including how to get past SmartScreen, the &quot;Apple cannot check it&quot; warning, and AppImage permissions.">
+  <meta property="og:image" content="https://celah.org/assets/og-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://celah.org/assets/og-en.png">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "How to Install Celah on Windows, macOS, and Linux (Security Warnings Explained)",
+  "description": "Step-by-step install guide for Celah on Windows, macOS, and Linux, including how to get past SmartScreen, the \"Apple cannot check it\" warning, and AppImage permissions.",
+  "inLanguage": "en",
+  "url": "https://celah.org/en/install/",
+  "image": "https://celah.org/assets/og-en.png",
+  "dateModified": "2026-11-30",
+  "about": {
+    "@id": "https://celah.org/#app"
+  },
+  "isPartOf": {
+    "@id": "https://celah.org/#website"
+  }
+}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=37b676b455">
+  <script src="/i18n.js?v=343e65ff29"></script>
+</head>
+<body>
+
+<header class="nav" id="top">
+  <div class="nav-inner">
+    <a href="/en/" class="brand" data-home aria-label="Celah, home" data-i18n-aria="aria.home">
+      <img src="/assets/icon-128.png" alt="" width="28" height="28">
+      <span>Celah</span>
+    </a>
+    <nav class="nav-links" aria-label="Main" data-i18n-aria="aria.main">
+      <a href="/en/#fitur" data-i18n="nav.features">Features</a>
+      <a href="/en/#alur" data-i18n="nav.workflow">Workflow</a>
+      <a href="/en/#unduh" data-i18n="nav.download">Download</a>
+      <a href="/panduan/" data-i18n="nav.guide">Guide</a>
+    </nav>
+    <div class="nav-actions">
+      <nav class="lang-switch" aria-label="Language" data-i18n-aria="aria.lang">
+        <a href="/instalasi/" hreflang="id" lang="id" data-lang="id" title="Bahasa Indonesia">ID</a>
+        <a href="/en/install/" hreflang="en" lang="en" data-lang="en" aria-current="true" title="English">EN</a>
+      </nav>
+      <a href="/en/#unduh" class="chip chip-light">
+        <img src="/assets/icon-128.png" alt="" width="16" height="16"> <span data-i18n="nav.download">Download</span>
+      </a>
+      <a href="https://github.com/est57/celah-research-gap" class="chip chip-dark" target="_blank" rel="noopener" aria-label="Source code on GitHub" data-i18n-aria="aria.github">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span class="hide-sm">GitHub</span>
+      </a>
+      <button class="menu-btn" aria-label="Open menu" data-i18n-aria="aria.menu" aria-expanded="false" aria-controls="mobile-menu">
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+  <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile menu" data-i18n-aria="aria.mobile" hidden>
+    <a href="/en/#fitur" data-i18n="nav.features">Features</a>
+    <a href="/en/#alur" data-i18n="nav.workflow">Workflow</a>
+    <a href="/en/#unduh" data-i18n="nav.download">Download</a>
+    <a href="/panduan/" data-i18n="nav.guide">Guide</a>
+  </nav>
+</header>
+
+<main class="guide">
+  <div class="wrap guide-layout">
+    <aside class="guide-toc" aria-label="Contents">
+      <p class="guide-toc-title">Contents</p>
+      <ol>
+        <li><a href="#pick-the-right-file">Pick the right file</a></li>
+        <li><a href="#macos">macOS</a></li>
+        <li><a href="#windows">Windows</a></li>
+        <li><a href="#linux">Linux</a></li>
+        <li><a href="#after-installing">After installing</a></li>
+        <li><a href="#uninstalling-celah">Uninstalling Celah</a></li>
+        <li><a href="#still-stuck">Still stuck?</a></li>
+      </ol>
+      <a class="btn btn-primary btn-block" href="/en/#unduh">Download Celah</a>
+    </aside>
+    <article class="prose">
+      <p class="kicker">Version 0.1.3</p>
+      <h1>Installing Celah</h1>
+<p>Celah is free for macOS, Windows, and Linux. The installers are not yet signed with a paid developer certificate, so macOS and Windows show a security warning the first time you open them. That is normal for open-source apps without a certificate. This guide shows how to get past it safely, step by step.</p>
+<div class="callout"><p><strong>Download only from celah.org or the official GitHub releases page</strong> (github.com/est57/celah-research-gap). Don't use installers from other sites, chat groups, or short links, because there is no way to be sure they are the same file.</p></div>
+<h2 id="pick-the-right-file">Pick the right file</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>System</th><th>File</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>macOS Apple Silicon (M1, M2, M3, M4, and later)</td><td><code>Celah_x.y.z_aarch64.dmg</code></td><td>Most Macs since late 2020</td></tr>
+<tr><td>macOS Intel</td><td><code>Celah_x.y.z_x64.dmg</code></td><td>Older Macs with an Intel processor</td></tr>
+<tr><td>Windows 10/11 (64-bit)</td><td><code>Celah_x.y.z_x64-setup.exe</code></td><td>Recommended for most people</td></tr>
+<tr><td>Windows (MSI package)</td><td><code>Celah_x.y.z_x64_en-US.msi</code></td><td>For installs managed by IT admins</td></tr>
+<tr><td>Linux (any distro)</td><td><code>Celah_x.y.z_amd64.AppImage</code></td><td>No install, runs directly</td></tr>
+<tr><td>Ubuntu, Debian, Linux Mint</td><td><code>Celah_x.y.z_amd64.deb</code></td><td>Added to the app menu</td></tr>
+<tr><td>Fedora, RHEL, openSUSE</td><td><code>Celah-x.y.z-1.x86_64.rpm</code></td><td>Added to the app menu</td></tr>
+</tbody>
+</table></div>
+<p><code>x.y.z</code> is the version number, for example <code>0.1.3</code>. The download button on celah.org picks the right file for your computer automatically.</p>
+<p><strong>Is your Mac Apple Silicon or Intel?</strong> Click the Apple logo in the top-left corner and choose <strong>About This Mac</strong>. If it says <strong>Chip: Apple M…</strong>, choose Apple Silicon. If it says <strong>Processor: Intel…</strong>, choose Intel.</p>
+<h2 id="macos">macOS</h2>
+<ol>
+<li>Open the <code>.dmg</code> file you downloaded (usually in <strong>Downloads</strong>).</li>
+<li>In the window that appears, drag the <strong>Celah</strong> icon onto the <strong>Applications</strong> folder.</li>
+<li>Open the <strong>Applications</strong> folder and double-click <strong>Celah</strong>.</li>
+<li>A message says Celah <strong>can't be opened because Apple cannot check it</strong> (or <em>unidentified developer</em>). Click <strong>Done</strong> or <strong>OK</strong>. Don't click <em>Move to Trash</em>.</li>
+<li>Open <strong>System Settings</strong> › <strong>Privacy &amp; Security</strong>.</li>
+<li>Scroll to the <strong>Security</strong> section, where it says Celah was blocked. Click <strong>Open Anyway</strong>.</li>
+<li>Enter your Mac password or use Touch ID, then click <strong>Open Anyway</strong> once more.</li>
+</ol>
+<p>You only do this once. After that Celah opens like any other app.</p>
+<div class="callout"><p>The <strong>Open Anyway</strong> button only shows for about an hour after you try to open Celah. If you don't see it, repeat step 3, then go back to Privacy &amp; Security.</p></div>
+<h3 id="if-you-see-celah-is-damaged-and-can-t-be-opened">If you see &quot;Celah is damaged and can't be opened&quot;</h3>
+<p>This sometimes appears on Intel Macs. The file is not damaged; macOS is flagging an app downloaded from the internet. Remove the flag in Terminal:</p>
+<ol>
+<li>Make sure Celah is in the <strong>Applications</strong> folder.</li>
+<li>Open <strong>Terminal</strong> (search for &quot;Terminal&quot; with Spotlight, Cmd + Space).</li>
+<li>Copy the command below, paste it into Terminal, and press Enter:</li>
+</ol>
+<pre class="code"><code>xattr -dr com.apple.quarantine /Applications/Celah.app</code></pre>
+<ol start="4">
+<li>Open Celah again from Applications.</li>
+</ol>
+<h2 id="windows">Windows</h2>
+<ol>
+<li>Open the <code>Celah_x.y.z_x64-setup.exe</code> file you downloaded.</li>
+<li>If your browser warns that the file <em>isn't commonly downloaded</em>, choose <strong>Keep</strong> (in Edge: click <strong>…</strong> › <strong>Keep</strong> › <strong>Show more</strong> › <strong>Keep anyway</strong>).</li>
+<li>A blue <strong>Windows protected your PC</strong> screen appears. Click <strong>More info</strong>.</li>
+<li>Click the <strong>Run anyway</strong> button that appears below.</li>
+<li>Follow the installer: <strong>Next</strong>, pick a location (keep the default), then <strong>Install</strong>. No administrator rights needed.</li>
+<li>When it finishes, open Celah from the <strong>Start menu</strong> or the desktop icon.</li>
+</ol>
+<p>If Windows asks to install <strong>Microsoft Edge WebView2</strong>, allow it. Celah needs it to show its interface, and it is usually already on Windows 10/11.</p>
+<div class="callout"><p>Antivirus programs other than Windows Defender sometimes quarantine new installers they don't recognize yet. If the installer disappears after downloading, open your antivirus, restore the Celah file from quarantine, and mark it as safe.</p></div>
+<h2 id="linux">Linux</h2>
+<h3 id="appimage-any-distro">AppImage (any distro)</h3>
+<ol>
+<li>Open a terminal in the folder where you downloaded the file, then make it executable:</li>
+</ol>
+<pre class="code"><code>chmod +x Celah_*_amd64.AppImage</code></pre>
+<ol start="2">
+<li>Run it:</li>
+</ol>
+<pre class="code"><code>./Celah_*_amd64.AppImage</code></pre>
+<p>Without a terminal: right-click the file › <strong>Properties</strong> › <strong>Permissions</strong> › tick <strong>Allow executing file as program</strong>, then double-click it.</p>
+<p>If you see a message about <strong>FUSE</strong> or <strong>libfuse.so.2</strong>, install it first. On Ubuntu 22.04: <code>sudo apt install libfuse2</code>. On Ubuntu 24.04 and later: <code>sudo apt install libfuse2t64</code>.</p>
+<h3 id="ubuntu-debian-linux-mint-deb">Ubuntu, Debian, Linux Mint (.deb)</h3>
+<pre class="code"><code>sudo apt install ./Celah_*_amd64.deb</code></pre>
+<p>Celah then appears in your app menu.</p>
+<h3 id="fedora-rhel-opensuse-rpm">Fedora, RHEL, openSUSE (.rpm)</h3>
+<pre class="code"><code>sudo dnf install ./Celah-*.x86_64.rpm</code></pre>
+<p>On openSUSE: <code>sudo zypper install ./Celah-*.x86_64.rpm</code>.</p>
+<h2 id="after-installing">After installing</h2>
+<ul>
+<li>Follow the <strong>Workflow</strong> screen that appears first. The full user guide is on the <a href="/panduan/">Guide</a> page (in Indonesian; the app itself has an English interface under Settings › Display).</li>
+<li><strong>Updates</strong>: open <strong>Settings › About › Check for updates</strong>. Celah downloads and installs new versions itself, so you won't need to repeat the security steps above.</li>
+</ul>
+<h2 id="uninstalling-celah">Uninstalling Celah</h2>
+<ul>
+<li><strong>macOS</strong>: drag <strong>Celah</strong> from Applications to the <strong>Trash</strong>.</li>
+<li><strong>Windows</strong>: <strong>Settings › Apps › Installed apps</strong>, find <strong>Celah</strong>, then <strong>Uninstall</strong>.</li>
+<li><strong>Linux</strong>: delete the AppImage file, or run <code>sudo apt remove celah</code> / <code>sudo dnf remove celah</code>.</li>
+</ul>
+<p>Your project data is not removed. Its location is shown under <strong>Settings › About</strong>; back it up from <strong>Collection &amp; import › Export &amp; backup</strong> first if you want to keep it.</p>
+<h2 id="still-stuck">Still stuck?</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Symptom</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>No <strong>Open Anyway</strong> button on macOS</td><td>Open Celah once more from Applications, then check Privacy &amp; Security right away</td></tr>
+<tr><td>macOS: &quot;Celah is damaged&quot;</td><td>Run the <code>xattr</code> command in the macOS section</td></tr>
+<tr><td>Windows: no <strong>Run anyway</strong> button</td><td>Click <strong>More info</strong> first</td></tr>
+<tr><td>Windows: installer disappears after download</td><td>Restore it from your antivirus quarantine</td></tr>
+<tr><td>Linux: AppImage won't start</td><td>Make sure you ran <code>chmod +x</code> and FUSE is installed</td></tr>
+<tr><td>App opens but the window is blank (Windows)</td><td>Install Microsoft Edge WebView2 from Microsoft's site</td></tr>
+</tbody>
+</table></div>
+<p>Still not solved? Report it on <a href="https://github.com/est57/celah-research-gap/issues" target="_blank" rel="noopener">GitHub Issues</a>. Include your operating system and the message you see.</p>
+    </article>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <a href="/" class="brand" data-home><img src="/assets/icon-128.png" alt="" width="24" height="24"><span>Celah</span></a>
+      <p data-i18n="ft.tag">Bibliometric analysis and research gap finding backed by document evidence.</p>
+    </div>
+    <div class="footer-cols">
+      <div>
+        <h5 data-i18n="ft.product">Product</h5>
+        <a href="/en/#fitur" data-i18n="nav.features">Features</a>
+        <a href="/en/#alur" data-i18n="nav.workflow">Workflow</a>
+        <a href="/en/#unduh" data-i18n="nav.download">Download</a>
+      </div>
+      <div>
+        <h5 data-i18n="ft.res">Resources</h5>
+        <a href="/panduan/" data-i18n="nav.guide">Guide</a>
+        <a href="/en/install/" data-i18n="ft.install">Install guide</a>
+        <a href="https://github.com/est57/celah-research-gap/releases" target="_blank" rel="noopener" data-i18n="ft.notes">Release notes</a>
+        <a href="https://github.com/est57/celah-research-gap/issues" target="_blank" rel="noopener" data-i18n="ft.issue">Report an issue</a>
+      </div>
+      <div>
+        <h5 data-i18n="ft.project">Project</h5>
+        <a href="https://github.com/est57/celah-research-gap" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/est57/celah-research-gap/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="ft.license">MIT License</a>
+      </div>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <span>© <span id="year">2026</span> Celah</span>
+    <a href="/en/#top" data-i18n="ft.top">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="/main.js?v=f913885e3f" defer></script>
+</body>
+</html>
