@@ -5,3 +5,7 @@ TURNSTILE_SITE_KEY=1x00000000000000000000AA
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 # Local-only moderation password (any value of 24+ characters).
 ADMIN_TOKEN=local-dev-admin-token-change-me
+# Cloudflare Access is not available locally; empty values turn the check off
+# for local development only (production uses the values in wrangler.jsonc).
+ACCESS_TEAM_DOMAIN=
+ACCESS_AUD=

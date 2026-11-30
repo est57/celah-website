@@ -25,7 +25,11 @@
   // Public Turnstile site key. Secrets (TURNSTILE_SECRET, ADMIN_TOKEN) are set in
   // the Cloudflare dashboard, never in this file.
   "vars": {
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAGZBBPNDhFKVE8Dk"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGZBBPNDhFKVE8Dk",
+    // Cloudflare Access app "Moderasi Forum Celah" (email one-time PIN) in front of
+    // /forum/admin and /api/admin. Both values are public identifiers, not secrets.
+    "ACCESS_TEAM_DOMAIN": "celah-forum.cloudflareaccess.com",
+    "ACCESS_AUD": "39e94b3f1b699a1a0e9e67a201afb90b42f639fc61ddcd118e27ca4ce701da75"
   },
   "observability": {
     "enabled": true

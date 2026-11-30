@@ -123,6 +123,7 @@
   function handle(err) {
     if (err.status === 401) { setToken(""); login("Kata sandi salah."); }
     else if (err.code === "rate_limited") login("Terlalu banyak percobaan gagal. Coba lagi dalam 1 jam.");
+    else if (err.code === "access_required") login("Sesi login email belum ada atau sudah berakhir. Muat ulang halaman ini untuk masuk lagi lewat kode email.");
     else if (err.code === "admin_disabled") login("Moderasi belum diaktifkan: ADMIN_TOKEN belum diatur di Cloudflare.");
     else window.alert("Gagal: " + (err.code || err.message));
   }

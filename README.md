@@ -64,6 +64,7 @@ Forum tanpa login. Setiap topik dan balasan masuk antrean dan baru tampil setela
 - `public/admin.js`: halaman moderator `/forum/admin/` (tidak diindeks mesin pencari).
 - Anti-spam: Cloudflare Turnstile, honeypot, maksimal 3 tautan per kiriman, 6 kiriman per jam dan 20 per hari per pengunjung, serta pemeriksaan asal permintaan.
 - Privasi: alamat IP tidak disimpan, hanya hash yang berganti setiap hari. Tidak ada cookie.
+- Lapisan kedua halaman moderator: Cloudflare Access (aplikasi "Moderasi Forum Celah", login kode email/one-time PIN) melindungi `/forum/admin` dan `/api/admin`. Worker juga memverifikasi token Access (`Cf-Access-Jwt-Assertion`) memakai `ACCESS_TEAM_DOMAIN` dan `ACCESS_AUD` di `wrangler.jsonc`, sebelum memeriksa `ADMIN_TOKEN`. Di lokal pemeriksaan ini dimatikan lewat `.dev.vars`.
 
 Pengaturan di Cloudflare (Workers & Pages › celah-website › Settings › Variables and Secrets):
 

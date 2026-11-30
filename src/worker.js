@@ -9,6 +9,10 @@
 //   TURNSTILE_SECRET    Turnstile secret key (secret)
 //   ADMIN_TOKEN         password for the moderation page (secret, >= 24 chars)
 //   IP_SALT             optional extra salt for hashing IP addresses (secret)
+//   ACCESS_TEAM_DOMAIN  Cloudflare Access team domain (var), e.g. celah-forum.cloudflareaccess.com
+//   ACCESS_AUD          Audience tag of the Access application guarding /forum/admin and /api/admin (var)
+// When both ACCESS_* vars are set, every admin request must carry a valid
+// Cloudflare Access login token (email one-time PIN) before the password is checked.
 
 const CATEGORIES = ["pemakaian", "instalasi", "research-gap", "saran", "lainnya"];
 const LIMITS = {
@@ -280,7 +284,55 @@ function safeEqual(a, b) {
   return diff === 0;
 }
 
+// ---------- Cloudflare Access (second factor: email one-time PIN) ----------
+let jwksCache = { at: 0, keys: null };
+
+function b64urlBytes(str) {
+  const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4));
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+
+async function accessKeys(team) {
+  if (jwksCache.keys && Date.now() - jwksCache.at < 3600e3) return jwksCache.keys;
+  const res = await fetch(`https://${team}/cdn-cgi/access/certs`);
+  if (!res.ok) fail(503, "access_unavailable");
+  const { keys } = await res.json();
+  jwksCache = { at: Date.now(), keys };
+  return keys;
+}
+
+async function requireAccess(request, env) {
+  const team = env.ACCESS_TEAM_DOMAIN;
+  const aud = env.ACCESS_AUD;
+  if (!team || !aud) return; // local development only
+  const token = request.headers.get("Cf-Access-Jwt-Assertion");
+  if (!token) fail(401, "access_required");
+  const parts = token.split(".");
+  if (parts.length !== 3) fail(401, "access_required");
+  let header, payload;
+  try {
+    header = JSON.parse(new TextDecoder().decode(b64urlBytes(parts[0])));
+    payload = JSON.parse(new TextDecoder().decode(b64urlBytes(parts[1])));
+  } catch {
+    fail(401, "access_required");
+  }
+  if (header.alg !== "RS256") fail(401, "access_required");
+  const jwk = (await accessKeys(team)).find((k) => k.kid === header.kid);
+  if (!jwk) {
+    jwksCache = { at: 0, keys: null }; // keys may have rotated; refetch next time
+    fail(401, "access_required");
+  }
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64urlBytes(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+  const now = Math.floor(Date.now() / 1000);
+  const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  if (!ok || payload.iss !== `https://${team}` || !audiences.includes(aud) || !(payload.exp > now) || (payload.nbf && payload.nbf > now + 60)) {
+    fail(401, "access_required");
+  }
+}
+
 async function requireAdmin(request, env) {
+  await requireAccess(request, env);
   if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24) fail(503, "admin_disabled");
   const hash = await ipHash(request, env);
   const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_failures WHERE ip_hash = ? AND created_at > ?")
