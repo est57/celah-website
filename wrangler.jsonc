@@ -29,7 +29,19 @@
     // Cloudflare Access app "Moderasi Forum Celah" (email one-time PIN) in front of
     // /forum/admin and /api/admin. Both values are public identifiers, not secrets.
     "ACCESS_TEAM_DOMAIN": "celah-forum.cloudflareaccess.com",
-    "ACCESS_AUD": "39e94b3f1b699a1a0e9e67a201afb90b42f639fc61ddcd118e27ca4ce701da75"
+    "ACCESS_AUD": "39e94b3f1b699a1a0e9e67a201afb90b42f639fc61ddcd118e27ca4ce701da75",
+    "NOTIFY_FROM": "forum@celah.org"
+  },
+  // Moderation alerts through Cloudflare Email Routing. The recipient is the
+  // NOTIFY_TO secret, which must be a verified Email Routing destination.
+  "send_email": [
+    {
+      "name": "NOTIFY_EMAIL"
+    }
+  ],
+  // Daily digest at 00:00 UTC (07:00 WIB) when posts are waiting for review.
+  "triggers": {
+    "crons": ["0 0 * * *"]
   },
   "observability": {
     "enabled": true

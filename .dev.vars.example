@@ -9,3 +9,5 @@ ADMIN_TOKEN=local-dev-admin-token-change-me
 # for local development only (production uses the values in wrangler.jsonc).
 ACCESS_TEAM_DOMAIN=
 ACCESS_AUD=
+# Moderator inbox for local email tests (local runs only write the email to a file).
+NOTIFY_TO=moderator@example.com

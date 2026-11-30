@@ -73,6 +73,9 @@ Pengaturan di Cloudflare (Workers & Pages › celah-website › Settings › Var
 | `TURNSTILE_SITE_KEY` | di `wrangler.jsonc` (`vars`) | Site key widget Turnstile (publik) |
 | `TURNSTILE_SECRET` | Secret | Secret key widget Turnstile |
 | `ADMIN_TOKEN` | Secret | Kata sandi halaman moderator, minimal 24 karakter |
+| `NOTIFY_TO` | Secret | Email moderator untuk notifikasi kiriman baru (harus alamat tujuan terverifikasi di Email Routing) |
+
+Notifikasi email: setiap kiriman baru memicu email ke `NOTIFY_TO` lewat Cloudflare Email Routing (pengirim `forum@celah.org`), maksimal satu email per 15 menit. Ringkasan harian dikirim pukul 07.00 WIB bila masih ada kiriman menunggu. Email hanya berisi kategori dan judul, tanpa isi kiriman. Tanpa `NOTIFY_TO` atau Email Routing, notifikasi dilewati tanpa mengganggu forum.
 
 Tanpa `TURNSTILE_SECRET`, forum tetap bisa dibaca tetapi pengiriman dinonaktifkan. Tanpa `ADMIN_TOKEN`, halaman moderator nonaktif.
 

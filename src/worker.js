@@ -11,6 +11,9 @@
 //   IP_SALT             optional extra salt for hashing IP addresses (secret)
 //   ACCESS_TEAM_DOMAIN  Cloudflare Access team domain (var), e.g. celah-forum.cloudflareaccess.com
 //   ACCESS_AUD          Audience tag of the Access application guarding /forum/admin and /api/admin (var)
+//   NOTIFY_EMAIL        send_email binding (Cloudflare Email Routing) for moderation alerts
+//   NOTIFY_FROM         sender address on celah.org (var), e.g. forum@celah.org
+//   NOTIFY_TO           moderator inbox (secret); must be a verified Email Routing destination
 // When both ACCESS_* vars are set, every admin request must carry a valid
 // Cloudflare Access login token (email one-time PIN) before the password is checked.
 
@@ -30,12 +33,22 @@ const LIMITS = {
 };
 const ALLOWED_ORIGINS = ["https://celah.org", "https://www.celah.org"];
 
+import { EmailMessage } from "cloudflare:email";
+
+const NOTIFY_COOLDOWN_MS = 15 * 60 * 1000;
+
 export default {
-  async fetch(request, env) {
+  // Daily digest (see triggers in wrangler.jsonc): mail the moderator when
+  // posts are still waiting for review.
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(notifyModerator(env, { force: true }));
+  },
+
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
-      return await route(request, env, url);
+      return await route(request, env, url, ctx);
     } catch (err) {
       if (err instanceof HttpError) return json({ error: err.code }, err.status);
       console.error(err);
@@ -68,7 +81,7 @@ function json(data, status = 200) {
   });
 }
 
-async function route(request, env, url) {
+async function route(request, env, url, ctx) {
   const parts = url.pathname.replace(/\/+$/, "").split("/").slice(2); // ["forum", ...] or ["admin", ...]
   const method = request.method;
 
@@ -79,8 +92,8 @@ async function route(request, env, url) {
     }
     if (method === "GET" && parts[1] === "topics" && !parts[2]) return listTopics(env, url);
     if (method === "GET" && parts[1] === "topics" && parts[2] && !parts[3]) return getTopic(env, toId(parts[2]));
-    if (method === "POST" && parts[1] === "topics" && !parts[2]) return createTopic(request, env);
-    if (method === "POST" && parts[1] === "topics" && parts[3] === "replies") return createReply(request, env, toId(parts[2]));
+    if (method === "POST" && parts[1] === "topics" && !parts[2]) return createTopic(request, env, ctx);
+    if (method === "POST" && parts[1] === "topics" && parts[3] === "replies") return createReply(request, env, toId(parts[2]), ctx);
     if (method === "POST" && parts[1] === "report") return createReport(request, env);
   }
   if (parts[0] === "admin") {
@@ -215,7 +228,7 @@ async function getTopic(env, id) {
   return json({ topic, replies: results });
 }
 
-async function createTopic(request, env) {
+async function createTopic(request, env, ctx) {
   checkOrigin(request);
   const data = await readBody(request);
   if (data.website) fail(400, "spam"); // honeypot field, hidden from people
@@ -234,10 +247,11 @@ async function createTopic(request, env) {
   )
     .bind(category, title, body, author, lang, now, now, hash)
     .run();
+  ctx?.waitUntil(notifyModerator(env));
   return json({ ok: true, status: "pending" }, 201);
 }
 
-async function createReply(request, env, topicId) {
+async function createReply(request, env, topicId, ctx) {
   checkOrigin(request);
   const data = await readBody(request);
   if (data.website) fail(400, "spam");
@@ -252,6 +266,7 @@ async function createReply(request, env, topicId) {
   await env.DB.prepare("INSERT INTO replies (topic_id, body, author, created_at, ip_hash) VALUES (?, ?, ?, ?, ?)")
     .bind(topicId, body, author, Date.now(), hash)
     .run();
+  ctx?.waitUntil(notifyModerator(env));
   return json({ ok: true, status: "pending" }, 201);
 }
 
@@ -421,4 +436,85 @@ async function adminModerate(request, env) {
     return json({ ok: true });
   }
   fail(400, "kind");
+}
+
+// ---------- moderation email ----------
+// At most one email per cooldown; the daily digest (force) covers anything
+// that arrived during a cooldown. Only categories and titles are included,
+// never post bodies, so the email itself can't carry links from posters.
+async function notifyModerator(env, { force = false } = {}) {
+  try {
+    if (!env.NOTIFY_EMAIL || !env.NOTIFY_TO || !env.NOTIFY_FROM || !env.DB) return;
+    const now = Date.now();
+    const claim = force
+      ? await env.DB.prepare("UPDATE notify_state SET last_sent = ? WHERE id = 1").bind(now).run()
+      : await env.DB.prepare("UPDATE notify_state SET last_sent = ?1 WHERE id = 1 AND last_sent < ?2").bind(now, now - NOTIFY_COOLDOWN_MS).run();
+    if (!claim.meta.changes) return;
+
+    const [topics, replies, reports] = await env.DB.batch([
+      env.DB.prepare("SELECT category, title FROM topics WHERE status = 'pending' ORDER BY created_at DESC LIMIT 10"),
+      env.DB.prepare(
+        `SELECT t.title AS topic_title FROM replies r JOIN topics t ON t.id = r.topic_id
+         WHERE r.status = 'pending' ORDER BY r.created_at DESC LIMIT 10`
+      ),
+      env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE resolved = 0"),
+    ]);
+    const counts = await env.DB.prepare(
+      "SELECT (SELECT COUNT(*) FROM topics WHERE status = 'pending') AS t, (SELECT COUNT(*) FROM replies WHERE status = 'pending') AS r"
+    ).first();
+    const openReports = reports.results[0].n;
+    if (!counts.t && !counts.r && !openReports) return;
+
+    const oneLine = (text) => String(text).replace(/[\r\n\t]+/g, " ").slice(0, 120);
+    const lines = [
+      "Ada kiriman forum yang menunggu ditinjau di celah.org.",
+      "",
+      `Topik baru menunggu: ${counts.t}`,
+      `Balasan menunggu: ${counts.r}`,
+      `Laporan pengguna terbuka: ${openReports}`,
+      "",
+    ];
+    if (topics.results.length) {
+      lines.push("Topik terbaru:");
+      topics.results.forEach((t) => lines.push(`- [${t.category}] ${oneLine(t.title)}`));
+      lines.push("");
+    }
+    if (replies.results.length) {
+      lines.push("Balasan terbaru, untuk topik:");
+      replies.results.forEach((r) => lines.push(`- ${oneLine(r.topic_title)}`));
+      lines.push("");
+    }
+    lines.push("Buka halaman moderator:", "https://celah.org/forum/admin/", "");
+    lines.push(force ? "Email ringkasan harian." : "Email berikutnya paling cepat 15 menit lagi; sisanya masuk ringkasan harian pukul 07.00 WIB.");
+
+    const total = counts.t + counts.r;
+    const subject = total ? `[Forum Celah] ${total} kiriman menunggu ditinjau` : `[Forum Celah] ${openReports} laporan pengguna terbuka`;
+    const raw = buildMime({ from: env.NOTIFY_FROM, to: env.NOTIFY_TO, subject, text: lines.join("\n") });
+    await env.NOTIFY_EMAIL.send(new EmailMessage(env.NOTIFY_FROM, env.NOTIFY_TO, raw));
+  } catch (err) {
+    console.error("notify failed", err && err.message);
+  }
+}
+
+function base64Utf8(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function buildMime({ from, to, subject, text }) {
+  const body = base64Utf8(text).replace(/.{1,76}/g, "$&\r\n");
+  return [
+    `From: Forum Celah <${from}>`,
+    `To: <${to}>`,
+    `Subject: =?UTF-8?B?${base64Utf8(subject)}?=`,
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${crypto.randomUUID()}@celah.org>`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    body,
+  ].join("\r\n");
 }
