@@ -8,7 +8,7 @@
 // 4. Generate the guide page (public/panduan/index.html) from content/panduan.md.
 // 5. Write sitemap.xml.
 // 6. Add content hashes to CSS/JS URLs so browsers fetch fresh files.
-// 7. On Cloudflare builds, report changed pages to IndexNow (Bing and others).
+// 7. On Cloudflare builds of main, report changed pages to IndexNow (Bing and others).
 //
 // Fails loudly (exit 1) when an English translation is missing, so a broken
 // page is never deployed.
@@ -617,10 +617,10 @@ write(join(PUBLIC, "sitemap.xml"), sitemap);
 console.log(`build ok: version ${version}, ${Object.entries(hashes).map(([a, h]) => `${a}?v=${h}`).join(", ")}`);
 
 // ---------- 7. IndexNow (Bing, Yandex, and others; Google does not use it) ----------
-// Runs only on Cloudflare builds (WORKERS_CI) or when asked: INDEXNOW=1 (changed
+// Runs only on Cloudflare builds of main (other branches are never published) or when asked: INDEXNOW=1 (changed
 // pages) / INDEXNOW=all (every page). Reports only pages whose fingerprint differs
 // from the live site. Never fails the build.
-const mode = process.env.INDEXNOW || (process.env.WORKERS_CI || process.env.CI ? "1" : "");
+const mode = process.env.INDEXNOW || (process.env.WORKERS_CI_BRANCH === "main" ? "1" : "");
 if (mode) {
   try {
     const { key } = JSON.parse(read(join(CONTENT, "indexnow.json")));

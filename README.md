@@ -21,6 +21,7 @@ Otomatis setiap push ke `main` lewat Cloudflare Workers Builds.
 | --- | --- |
 | Build command | *(kosong)* |
 | Deploy command | `npx wrangler deploy` |
+| Deploy command branch selain `main` | `npx wrangler deploy --dry-run` (hanya menguji build, tidak menerbitkan) |
 
 - Versi wrangler dikunci di `package.json` dan `package-lock.json`. Untuk memperbarui: `npm install --save-dev --save-exact wrangler@latest`, uji lokal, lalu commit kedua file.
 - Alamat `workers.dev` dan preview dimatikan (`workers_dev`, `preview_urls`) supaya situs hanya bisa dibuka lewat celah.org, di belakang Cloudflare Access.
@@ -38,7 +39,7 @@ Jalankan setelah mengubah teks atau tampilan, lalu commit hasilnya. Skrip ini:
 4. Membuat halaman panduan `public/panduan/index.html` dari `content/panduan.md`.
 5. Menulis `public/sitemap.xml`.
 6. Menambahkan hash isi file ke alamat CSS/JS (`?v=...`) supaya browser selalu mengambil versi terbaru.
-7. Saat build di Cloudflare: melaporkan halaman yang berubah ke [IndexNow](https://www.indexnow.org/) (Bing, Yandex, dan lainnya; Google tidak memakai IndexNow). Setiap halaman punya sidik jari isi (`<meta name="celah-build">`); hanya halaman yang sidik jarinya berbeda dari versi live yang dilaporkan. Kunci IndexNow ada di `content/indexnow.json` dan file `public/<kunci>.txt`. Kunci ini memang publik, jangan dihapus. Laporan manual: `INDEXNOW=1 node scripts/build.mjs` (halaman berubah) atau `INDEXNOW=all node scripts/build.mjs` (semua halaman).
+7. Saat build branch `main` di Cloudflare: melaporkan halaman yang berubah ke [IndexNow](https://www.indexnow.org/) (Bing, Yandex, dan lainnya; Google tidak memakai IndexNow). Setiap halaman punya sidik jari isi (`<meta name="celah-build">`); hanya halaman yang sidik jarinya berbeda dari versi live yang dilaporkan. Kunci IndexNow ada di `content/indexnow.json` dan file `public/<kunci>.txt`. Kunci ini memang publik, jangan dihapus. Laporan manual: `INDEXNOW=1 node scripts/build.mjs` (halaman berubah) atau `INDEXNOW=all node scripts/build.mjs` (semua halaman).
 
 Mengubah teks:
 
