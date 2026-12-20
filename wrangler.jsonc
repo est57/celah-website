@@ -3,6 +3,10 @@
   "name": "celah-website",
   "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
+  // Serve only on celah.org: workers.dev and preview addresses bypass the Cloudflare
+  // Access login, and old preview versions keep running old code.
+  "workers_dev": false,
+  "preview_urls": false,
   "build": {
     "command": "node scripts/build.mjs"
   },

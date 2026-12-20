@@ -391,6 +391,7 @@ code { font-family: var(--mono); font-size: .88em; background: var(--bg-2); padd
 .forum-body p:last-child { margin-bottom: 0; }
 .forum-report { margin-top: 14px; background: none; border: 0; padding: 0; color: var(--ink-3); font: 13px var(--sans); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .forum-report:hover { color: var(--bad, #c2410c); }
+.forum-topic .forum-form, .forum-reply .forum-form { margin-top: 14px; }
 .forum-replies { margin-top: 28px; display: grid; gap: 10px; }
 .forum-replies h3, .forum-form-title { font-size: 20px; font-weight: 500; margin: 8px 0 6px; }
 .forum-form-title { margin-top: 32px; }

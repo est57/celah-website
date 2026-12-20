@@ -17,7 +17,7 @@
       submit: "Kirim untuk ditinjau", sending: "Mengirim…", cancel: "Batal",
       sentTopic: "Terima kasih! Topik Anda sudah diterima dan akan tampil setelah ditinjau moderator.",
       sentReply: "Terima kasih! Balasan Anda akan tampil setelah ditinjau moderator.",
-      report: "Laporkan", reportAsk: "Alasan melaporkan (opsional):", reported: "Terima kasih, laporan sudah dikirim ke moderator.",
+      report: "Laporkan", reportAsk: "Alasan melaporkan (opsional)", reportSend: "Kirim laporan", reported: "Terima kasih, laporan sudah dikirim ke moderator.",
       closed: "Pengiriman sedang dinonaktifkan sementara. Silakan coba lagi nanti.",
       notFound: "Topik tidak ditemukan atau belum disetujui.", loadError: "Forum tidak bisa dimuat. Periksa koneksi lalu coba lagi.",
       captchaWait: "Tunggu verifikasi keamanan selesai, lalu kirim lagi.",
@@ -41,7 +41,7 @@
       submit: "Send for review", sending: "Sending…", cancel: "Cancel",
       sentTopic: "Thank you! Your topic was received and will appear after a moderator reviews it.",
       sentReply: "Thank you! Your reply will appear after a moderator reviews it.",
-      report: "Report", reportAsk: "Reason for reporting (optional):", reported: "Thanks, your report was sent to the moderators.",
+      report: "Report", reportAsk: "Reason for reporting (optional)", reportSend: "Send report", reported: "Thanks, your report was sent to the moderators.",
       closed: "Posting is temporarily turned off. Please try again later.",
       notFound: "Topic not found or not approved yet.", loadError: "The forum could not load. Check your connection and try again.",
       captchaWait: "Wait for the security check to finish, then send again.",
@@ -236,16 +236,46 @@
     });
   }
 
+  // The button opens a small form in its place, with the same security check as posts.
   function reportButton(kind, id) {
     var btn = el("button", { type: "button", class: "forum-report", text: STR.report, onclick: function () {
-      var reason = window.prompt(STR.reportAsk, "");
-      if (reason === null) return;
-      btn.disabled = true;
-      api("report", { body: { kind: kind, id: id, reason: reason } })
-        .then(function () { btn.textContent = STR.reported; })
-        .catch(function (err) { btn.disabled = false; window.alert(errorText(err)); });
+      var f = reportForm(kind, id, function () { f.replaceWith(btn); btn.focus(); });
+      btn.replaceWith(f);
+      f.querySelector("input, button").focus();
     } });
     return btn;
+  }
+
+  function reportForm(kind, id, close) {
+    var cancel = el("button", { type: "button", class: "btn btn-ghost", text: STR.cancel, onclick: close });
+    if (!config.posting) return el("div", { class: "forum-form" }, [el("p", { class: "forum-note", text: STR.closed }), cancel]);
+    var reason = el("input", { type: "text", name: "reason", maxlength: "300", autocomplete: "off" });
+    var widget = el("div", { class: "forum-captcha" });
+    var msg = el("p", { class: "forum-msg", role: "status", "aria-live": "polite" });
+    var submit = el("button", { type: "submit", class: "btn btn-primary", text: STR.reportSend });
+    var f = el("form", { class: "forum-form", novalidate: true }, [
+      field(STR.reportAsk, null, reason), widget, el("div", { class: "forum-actions" }, [submit, cancel]), msg,
+    ]);
+    var widgetId = null;
+    loadTurnstile().then(function (ts) {
+      if (f.isConnected) widgetId = ts.render(widget, { sitekey: config.siteKey, language: LANG, theme: "light", size: "flexible" });
+    }).catch(function () { msg.textContent = STR.errors.captcha; });
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      msg.className = "forum-msg";
+      var token = widgetId !== null && window.turnstile ? window.turnstile.getResponse(widgetId) : "";
+      if (!token) { msg.textContent = STR.captchaWait; return; }
+      submit.disabled = true;
+      api("report", { body: { kind: kind, id: id, reason: reason.value, turnstile: token } })
+        .then(function () { f.replaceWith(el("p", { class: "forum-msg ok", role: "status", text: STR.reported })); })
+        .catch(function (err) {
+          msg.className = "forum-msg error";
+          msg.textContent = errorText(err);
+          submit.disabled = false;
+          window.turnstile.reset(widgetId);
+        });
+    });
+    return f;
   }
 
   // ---------- forms ----------
