@@ -1,0 +1,14 @@
+{
+  "name": "celah-website",
+  "private": true,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "wrangler dev --port 5055"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}

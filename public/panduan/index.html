@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="celah-build" content="7540c363d54b4dde">
+  <meta name="celah-build" content="af8ed6b4994b74c5">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panduan Celah: Cara Mencari Research Gap dan Analisis Bibliometrik</title>
   <meta name="description" content="Panduan lengkap Celah: cara mengumpulkan dan merapikan data Scopus, Web of Science, PubMed, dan OpenAlex, menjalankan analisis bibliometrik, menemukan research gap, dan menyusun draf laporan.">
@@ -31,7 +31,7 @@
   "inLanguage": "id",
   "url": "https://celah.org/panduan/",
   "image": "https://celah.org/assets/og-id.png",
-  "dateModified": "2026-11-30",
+  "dateModified": "2026-12-20",
   "about": {
     "@id": "https://celah.org/#app"
   },
@@ -43,7 +43,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=0f3b57f2a1">
+  <link rel="stylesheet" href="/styles.css?v=37ea4c1553">
   <script src="/i18n.js?v=a1f3dd075b"></script>
 </head>
 <body>
@@ -105,7 +105,7 @@
       <a class="btn btn-primary btn-block" href="/#unduh">Unduh Celah</a>
     </aside>
     <article class="prose">
-      <p class="kicker">Versi 0.1.3</p>
+      <p class="kicker">Versi 0.1.13</p>
       <h1>Panduan Celah</h1>
 <p>Celah adalah aplikasi desktop untuk memetakan sebuah bidang riset secara bibliometrik dan menemukan celah penelitian yang didukung bukti dokumen. Semua data tersimpan di komputer Anda.</p>
 <h2 id="1-mulai-cepat">1. Mulai cepat</h2>
@@ -125,16 +125,18 @@
 <tr><td>PubMed</td><td>opsional</td><td>Kunci menaikkan batas 3 menjadi 10 permintaan per detik</td></tr>
 <tr><td>Crossref</td><td>tidak</td><td>Rujukan berupa teks, berguna untuk RPYS dan rujukan teratas</td></tr>
 <tr><td>Europe PMC, arXiv</td><td>tidak</td><td>Biomedis dan pracetak</td></tr>
+<tr><td>Scopus</td><td>wajib</td><td>Perlu langganan Scopus institusi; memuat abstrak, semua penulis, dan ID penulis serta afiliasi Scopus</td></tr>
 </tbody>
 </table></div>
 <p>Kunci API diatur di <strong>Pengaturan → Sumber data</strong> dan disimpan di keychain sistem, bukan di file. Koleksi yang memadai biasanya berisi ratusan sampai beberapa ribu dokumen.</p>
-<p><strong>Daftar rujukan</strong> dibutuhkan Ko-sitasi, Rujukan teratas, Akar sejarah, dan Kopling. Ekspor Scopus hanya menyertakannya bila kolom References dicentang. Bila rujukan kosong, layar-layar itu menampilkan tombol <em>Lengkapi rujukan dari Crossref</em>, yang mengambil daftar rujukan lewat DOI (600 dokumen sekali jalan). Mengimpor ulang file yang sama juga melengkapi dokumen yang sudah ada tanpa menggandakannya.</p>
+<p><strong>Scopus</strong> memerlukan kunci API Elsevier (gratis di dev.elsevier.com dengan akun institusi) dan langganan Scopus institusi. Langganan dikenali dari jaringan kampus; di luar kampus, isi <em>Token institusi Scopus</em> yang diminta ke perpustakaan. Elsevier membatasi pemakaian per minggu: 20.000 permintaan untuk pencarian dan metrik jurnal, serta 10.000 untuk daftar rujukan. Bila kuota habis, Celah menampilkan perkiraan waktu kuota pulih.</p>
+<p><strong>Daftar rujukan</strong> dibutuhkan Ko-sitasi, Rujukan teratas, Akar sejarah, dan Kopling. Ekspor Scopus hanya menyertakannya bila kolom References dicentang. Bila rujukan kosong, layar-layar itu menampilkan tombol <em>Lengkapi rujukan dari Crossref</em>, yang mengambil daftar rujukan lewat DOI (600 dokumen sekali jalan). Untuk dokumen dari Scopus tersedia juga <em>Lengkapi rujukan dari Scopus</em> (100 dokumen sekali jalan), di layar yang sama dan di tab Historiograf. Tombol ini memerlukan langganan Scopus institusi, dan setiap dokumen dihitung dalam kuota mingguan kunci API. Mengimpor ulang file yang sama juga melengkapi dokumen yang sudah ada tanpa menggandakannya.</p>
 <p><strong>Kualitas metadata</strong> menunjukkan kelengkapan tiap bidang dan analisis mana yang siap. Bila rujukan atau institusi kurang, buka <strong>Intelektual → Historiograf</strong> atau <strong>Penulis → Afiliasi</strong>, lalu klik <em>Lengkapi rujukan &amp; institusi dari OpenAlex</em>.</p>
 <h2 id="3-merapikan-data">3. Merapikan data</h2>
 <ul>
 <li><strong>Duplikat</strong>: pasangan rekaman yang sama dari sumber berbeda. Gabungkan agar tidak dihitung dua kali.</li>
 <li><strong>Sinonim kata kunci</strong>: misalnya <em>CNN</em> dan <em>convolutional neural network</em>. Sinonim aktif berlaku di semua analisis.</li>
-<li><strong>Nama penulis</strong>: ejaan berbeda untuk orang yang sama (<em>Rahman, M.</em> dan <em>Rahman M</em>).</li>
+<li><strong>Nama penulis</strong>: ejaan berbeda untuk orang yang sama (<em>Rahman, M.</em> dan <em>Rahman M</em>). Nama dengan ID penulis Scopus yang sama diusulkan paling atas, apa pun ejaannya; bila ID Scopus setiap nama berbeda, Celah memberi peringatan. ID berasal dari pencarian Scopus dan ekspor CSV Scopus (kolom <em>Author(s) ID</em>).</li>
 <li><strong>Filter analisis</strong>: batasi tahun, jenis dokumen, asal, atau sumber. Filter berlaku di semua analisis sampai diubah lagi.</li>
 </ul>
 <h2 id="4-analisis">4. Analisis</h2>
@@ -142,7 +144,7 @@
 <thead><tr><th>Layar</th><th>Isi</th></tr></thead>
 <tbody>
 <tr><td>Ringkasan</td><td>Informasi utama, produksi tahunan, sitasi per tahun, plot tiga bidang, dokumen paling disitasi</td></tr>
-<tr><td>Sumber</td><td>Sumber paling relevan, hukum Bradford, tabel dan dinamika sumber, kuartil jurnal (SJR)</td></tr>
+<tr><td>Sumber</td><td>Sumber paling relevan, hukum Bradford, tabel dan dinamika sumber, kuartil jurnal (SJR dan Scopus)</td></tr>
 <tr><td>Penulis</td><td>Hukum Lotka, produksi dan dampak penulis, tabel penulis (dengan penyatuan nama), afiliasi</td></tr>
 <tr><td>Negara &amp; kolaborasi</td><td>Produksi dan dampak per negara (SCP/MCP), peta dunia dan jaringan kolaborasi negara</td></tr>
 <tr><td>Konseptual</td><td>Peta tematik, analisis kata, ko-kemunculan, evolusi tematik, analisis faktorial, sinonim</td></tr>
@@ -151,7 +153,8 @@
 </tbody>
 </table></div>
 <p>Setiap menu membuka halaman sendiri; tidak ada dua menu yang menampilkan isi yang sama.</p>
-<p><strong>Kuartil jurnal (SJR)</strong>: unduh data dari scimagojr.com (<em>Download data</em>), lalu impor di Sumber, tab Kuartil (SJR). Celah mencocokkan jurnal lewat ISSN, lalu lewat judul, dan memakai kuartil terbaik jurnal pada tahun peringkat yang diimpor. Kuartil lalu bisa dipakai sebagai filter di Filter analisis dan muncul di Draf metode &amp; hasil.</p>
+<p><strong>Kuartil jurnal</strong>: unduh data dari scimagojr.com (<em>Download data</em>), lalu impor di Sumber, tab Kuartil jurnal. Celah mencocokkan jurnal lewat ISSN, lalu lewat judul, dan memakai kuartil terbaik jurnal pada tahun peringkat yang diimpor. Dengan kunci API Elsevier, tab yang sama juga mengambil CiteScore, SNIP, SJR, dan bidang ilmu jurnal dari Scopus lewat ISSN (200 jurnal sekali jalan). Kuartil SJR tetap diutamakan; jurnal di luar data SJR mendapat kuartil dari persentil CiteScore terbaik (75 ke atas = Q1). Kolom <em>Dasar</em> menunjukkan asal kuartil setiap sumber. Kuartil dapat dipakai sebagai filter di Filter analisis dan muncul di Draf metode &amp; hasil.</p>
+<p><strong>Afiliasi</strong>: ejaan institusi digabung bila sama setelah singkatan dibaca penuh (<em>Univ Malaya</em> = <em>University of Malaya</em>) atau bila Scopus memberinya ID afiliasi yang sama (<em>Dhaka University</em> = <em>University of Dhaka</em>); nama umum yang dipakai di lebih dari satu negara tidak ikut digabung. Kolom <em>Ejaan</em> menunjukkan jumlah ejaan per institusi.</p>
 <p>Grafik jaringan dan historiograf bisa di-zoom dengan roda mouse dan digeser dengan menyeret. Hampir semua grafik bisa disimpan sebagai SVG atau PNG lewat tombol di kanan atas panelnya.</p>
 <p><strong>Rujukan teratas</strong> menandai karya yang sering dirujuk tetapi belum ada di koleksi. Karya ber-DOI bisa ditambahkan langsung dari OpenAlex; asalnya tercatat sebagai <em>OpenAlex (rujukan)</em> sehingga bisa dihapus bersama bila tidak jadi dipakai.</p>
 <h2 id="5-mencari-celah">5. Mencari celah</h2>
@@ -179,9 +182,9 @@
 <p>Keduanya bisa disalin atau disimpan sebagai Markdown, BibTeX, atau RIS (untuk Zotero dan Mendeley). Periksa angka dan sesuaikan kalimatnya sebelum dipakai.</p>
 <h2 id="7-proyek-cadangan-dan-privasi">7. Proyek, cadangan, dan privasi</h2>
 <ul>
-<li><strong>Proyek</strong>: setiap proyek punya basis data sendiri. Ganti atau buat proyek dari menu di sebelah logo.</li>
-<li><strong>Cadangan</strong>: <strong>Koleksi &amp; impor → Ekspor &amp; cadangan</strong> menyimpan salinan proyek dan memulihkannya lagi. Jangan menyalin berkas basis data saat aplikasi terbuka.</li>
-<li><strong>Lokasi data</strong>: lihat <strong>Pengaturan → Tentang</strong>. Tombol <em>Salin info untuk laporan masalah</em> menyalin versi dan ukuran data tanpa isi koleksi.</li>
+<li><strong>Proyek</strong>: tiap proyek punya basis data sendiri, diganti dari menu di sebelah logo; lokasinya di <strong>Pengaturan → Tentang</strong>.</li>
+<li><strong>Enkripsi</strong>: basis data dienkripsi (SQLCipher) dengan kunci acak di keychain sistem; folder datanya hanya untuk akun Anda. Bila keychain hilang (misalnya setelah instal ulang sistem), data hanya pulih dari cadangan.</li>
+<li><strong>Cadangan</strong>: <strong>Koleksi &amp; impor → Ekspor &amp; cadangan</strong> menyimpan dan memulihkan salinan proyek. File cadangan dan ekspor proyek tidak dienkripsi agar bisa dibuka di komputer lain; simpan di tempat aman dan buat berkala.</li>
 <li><strong>Jaringan</strong>: Celah hanya menghubungi API riset yang tercantum di atas, lewat HTTPS. Tidak ada telemetri.</li>
 </ul>
 <h2 id="8-pintasan">8. Pintasan</h2>
@@ -202,6 +205,8 @@
 <tr><td>Historiograf atau kopling kosong</td><td>Lengkapi rujukan dari OpenAlex di tab Historiograf</td></tr>
 <tr><td>Peta negara kosong</td><td>Lengkapi afiliasi di Penulis → Afiliasi</td></tr>
 <tr><td>Kandidat celah terasa palsu</td><td>Satukan sinonim dan nama penulis, lalu hitung ulang</td></tr>
+<tr><td>Scopus menolak rujukan atau metrik jurnal</td><td>Gunakan jaringan kampus atau isi token institusi di Pengaturan</td></tr>
+<tr><td>Kuota Scopus habis</td><td>Tunggu sampai waktu yang ditampilkan; kuota pulih tujuh hari setelah periode dimulai</td></tr>
 </tbody>
 </table></div>
       <p class="guide-source">Panduan ini juga tersedia di <a href="https://github.com/est57/celah-research-gap/blob/main/docs/PANDUAN.md" target="_blank" rel="noopener">GitHub</a>.</p>

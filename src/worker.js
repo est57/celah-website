@@ -8,14 +8,15 @@
 //   TURNSTILE_SITE_KEY  public Turnstile site key (var)
 //   TURNSTILE_SECRET    Turnstile secret key (secret)
 //   ADMIN_TOKEN         password for the moderation page (secret, >= 24 chars)
-//   IP_SALT             optional extra salt for hashing IP addresses (secret)
+//   IP_SALT             optional secret key for hashing IP addresses (default: TURNSTILE_SECRET)
 //   ACCESS_TEAM_DOMAIN  Cloudflare Access team domain (var), e.g. celah-forum.cloudflareaccess.com
 //   ACCESS_AUD          Audience tag of the Access application guarding /forum/admin and /api/admin (var)
 //   NOTIFY_EMAIL        send_email binding (Cloudflare Email Routing) for moderation alerts
 //   NOTIFY_FROM         sender address on celah.org (var), e.g. forum@celah.org
 //   NOTIFY_TO           moderator inbox (secret); must be a verified Email Routing destination
-// When both ACCESS_* vars are set, every admin request must carry a valid
-// Cloudflare Access login token (email one-time PIN) before the password is checked.
+// Every admin request must carry a valid Cloudflare Access login token (email
+// one-time PIN) before the password is checked. Without the ACCESS_* vars, admin
+// requests are refused everywhere except on localhost.
 
 const CATEGORIES = ["pemakaian", "instalasi", "research-gap", "saran", "lainnya"];
 const LIMITS = {
@@ -28,6 +29,7 @@ const LIMITS = {
   postsPerHour: 6,
   postsPerDay: 20,
   reportsPerHour: 10,
+  openReportsPerTarget: 5,
   adminFailuresPerHour: 10,
   pageSize: 20,
 };
@@ -36,12 +38,15 @@ const ALLOWED_ORIGINS = ["https://celah.org", "https://www.celah.org"];
 import { EmailMessage } from "cloudflare:email";
 
 const NOTIFY_COOLDOWN_MS = 15 * 60 * 1000;
+// The longest rate-limit window is one day, so IP hashes are useless after that.
+const IP_HASH_KEEP_MS = 2 * 86400e3;
 
 export default {
-  // Daily digest (see triggers in wrangler.jsonc): mail the moderator when
-  // posts are still waiting for review.
+  // Daily job (see triggers in wrangler.jsonc): mail the moderator when posts
+  // are still waiting for review, and erase old IP hashes.
   async scheduled(_event, env, ctx) {
     ctx.waitUntil(notifyModerator(env, { force: true }));
+    ctx.waitUntil(eraseOldIpHashes(env));
   },
 
   async fetch(request, env, ctx) {
@@ -74,6 +79,7 @@ function json(data, status = 200) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
       "Cross-Origin-Resource-Policy": "same-origin",
@@ -118,26 +124,59 @@ function toId(value) {
   return id;
 }
 
-async function sha256(text) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+function isLocal(request) {
+  const host = new URL(request.url).hostname;
+  return host === "localhost" || host === "127.0.0.1";
 }
 
-// The visitor's IP is never stored. Only a hash that changes every day is kept,
-// so spam limits work within a day but a visitor can't be followed over time.
+// One IPv6 customer normally controls a whole /64 network, so limits must count
+// the network, not the single address. IPv4 addresses are returned unchanged.
+function clientNetwork(ip) {
+  if (!ip.includes(":")) return ip;
+  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (mapped) return mapped[1];
+  const [head, tail] = ip.toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
+
+// The visitor's IP is never stored. Only a keyed hash that changes every day is
+// kept, so spam limits work within a day but a visitor can't be followed over
+// time. The key must be secret: there are few enough IPv4 addresses to try them
+// all, so a hash with a public salt could be reversed.
 async function ipHash(request, env) {
-  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  const secret = env.IP_SALT || env.TURNSTILE_SECRET || env.ADMIN_TOKEN;
+  if (!secret) fail(503, "unavailable");
+  const network = clientNetwork(request.headers.get("CF-Connecting-IP") || "local");
   const day = new Date().toISOString().slice(0, 10);
-  return (await sha256(`${env.IP_SALT || "celah-forum"}|${day}|${ip}`)).slice(0, 32);
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, enc.encode(`celah-ip|${day}|${network}`));
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+
+async function eraseOldIpHashes(env) {
+  if (!env.DB) return;
+  const before = Date.now() - IP_HASH_KEEP_MS;
+  try {
+    await env.DB.batch([
+      ...["topics", "replies", "reports"].map((table) =>
+        env.DB.prepare(`UPDATE ${table} SET ip_hash = '' WHERE created_at < ? AND ip_hash <> ''`).bind(before)
+      ),
+      ...["admin_failures", "contact_log"].map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE created_at < ?`).bind(before)),
+    ]);
+  } catch (err) {
+    console.error("ip hash cleanup failed", err && err.message);
+  }
 }
 
 function checkOrigin(request) {
   const origin = request.headers.get("Origin");
-  const host = new URL(request.url).hostname;
-  const local = host === "localhost" || host === "127.0.0.1";
   if (!origin) fail(403, "origin");
   if (ALLOWED_ORIGINS.includes(origin)) return;
-  if (local && new URL(origin).hostname === host) return;
+  if (isLocal(request) && URL.parse(origin)?.hostname === new URL(request.url).hostname) return;
   fail(403, "origin");
 }
 
@@ -208,7 +247,7 @@ async function rateLimit(env, hash) {
 // ---------- public API ----------
 async function listTopics(env, url) {
   const category = url.searchParams.get("category");
-  const page = Math.max(1, Math.min(500, Number(url.searchParams.get("page")) || 1));
+  const page = Math.max(1, Math.min(500, Math.trunc(Number(url.searchParams.get("page"))) || 1));
   const offset = (page - 1) * LIMITS.pageSize;
   const filter = CATEGORIES.includes(category) ? category : null;
   const sql = `SELECT id, category, title, author, reply_count, created_at, last_activity, substr(body, 1, 220) AS excerpt
@@ -282,6 +321,7 @@ async function createReport(request, env) {
   const kind = data.kind === "topic" || data.kind === "reply" ? data.kind : fail(400, "kind");
   const id = toId(data.id);
   const reason = typeof data.reason === "string" ? data.reason.slice(0, LIMITS.reason).trim() || null : null;
+  await verifyTurnstile(data.turnstile, request, env);
   const hash = await ipHash(request, env);
   const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE ip_hash = ? AND created_at > ?")
     .bind(hash, Date.now() - 3600e3)
@@ -290,6 +330,14 @@ async function createReport(request, env) {
   const table = kind === "topic" ? "topics" : "replies";
   const exists = await env.DB.prepare(`SELECT id FROM ${table} WHERE id = ? AND status = 'approved'`).bind(id).first();
   if (!exists) fail(404, "not_found");
+  // A repeat report, or one more on content that already has several open ones,
+  // adds nothing for the moderator and would only crowd the queue.
+  const open = await env.DB.prepare(
+    "SELECT COUNT(*) AS n, COALESCE(SUM(ip_hash = ?), 0) AS mine FROM reports WHERE kind = ? AND target_id = ? AND resolved = 0"
+  )
+    .bind(hash, kind, id)
+    .first();
+  if (open.mine > 0 || open.n >= LIMITS.openReportsPerTarget) return json({ ok: true }, 201);
   await env.DB.prepare("INSERT INTO reports (kind, target_id, reason, created_at, ip_hash) VALUES (?, ?, ?, ?, ?)")
     .bind(kind, id, reason, Date.now(), hash)
     .run();
@@ -325,7 +373,10 @@ async function accessKeys(team) {
 async function requireAccess(request, env) {
   const team = env.ACCESS_TEAM_DOMAIN;
   const aud = env.ACCESS_AUD;
-  if (!team || !aud) return; // local development only
+  if (!team || !aud) {
+    if (isLocal(request)) return; // Access does not exist in local development
+    fail(503, "access_unconfigured");
+  }
   const token = request.headers.get("Cf-Access-Jwt-Assertion");
   if (!token) fail(401, "access_required");
   const parts = token.split(".");
@@ -589,7 +640,7 @@ async function sendContact(request, env) {
   }
   await env.DB.batch([
     env.DB.prepare("INSERT INTO contact_log (ip_hash, created_at) VALUES (?, ?)").bind(hash, now),
-    env.DB.prepare("DELETE FROM contact_log WHERE created_at < ?").bind(now - 2 * 86400e3),
+    env.DB.prepare("DELETE FROM contact_log WHERE created_at < ?").bind(now - IP_HASH_KEEP_MS),
   ]);
   return json({ ok: true }, 201);
 }

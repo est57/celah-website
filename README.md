@@ -7,6 +7,7 @@ Situs statis tanpa framework. Semua berkas ada di `public/`, dan di-host di Clou
 ## Pratinjau lokal
 
 ```bash
+npm ci
 npx wrangler dev --port 5055
 ```
 
@@ -21,6 +22,8 @@ Otomatis setiap push ke `main` lewat Cloudflare Workers Builds.
 | Build command | *(kosong)* |
 | Deploy command | `npx wrangler deploy` |
 
+- Versi wrangler dikunci di `package.json` dan `package-lock.json`. Untuk memperbarui: `npm install --save-dev --save-exact wrangler@latest`, uji lokal, lalu commit kedua file.
+- Alamat `workers.dev` dan preview dimatikan (`workers_dev`, `preview_urls`) supaya situs hanya bisa dibuka lewat celah.org, di belakang Cloudflare Access.
 - `wrangler.jsonc`: static assets dari `public/`, halaman 404 dari `public/404.html`.
 - `public/_headers`: header keamanan (CSP, HSTS, dan lainnya) serta aturan cache.
 - Sebelum deploy, wrangler menjalankan `node scripts/build.mjs` (lihat di bawah).
@@ -62,9 +65,9 @@ Forum tanpa login. Setiap topik dan balasan masuk antrean dan baru tampil setela
 - `migrations/`: skema database D1 `celah-forum`.
 - `public/forum.js`: tampilan forum. Isi kiriman selalu ditampilkan sebagai teks biasa, tidak pernah sebagai HTML.
 - `public/admin.js`: halaman moderator `/forum/admin/` (tidak diindeks mesin pencari).
-- Anti-spam: Cloudflare Turnstile, honeypot, maksimal 3 tautan per kiriman, 6 kiriman per jam dan 20 per hari per pengunjung, serta pemeriksaan asal permintaan.
-- Privasi: alamat IP tidak disimpan, hanya hash yang berganti setiap hari. Tidak ada cookie.
-- Lapisan kedua halaman moderator: Cloudflare Access (aplikasi "Moderasi Forum Celah", login kode email/one-time PIN) melindungi `/forum/admin` dan `/api/admin`. Worker juga memverifikasi token Access (`Cf-Access-Jwt-Assertion`) memakai `ACCESS_TEAM_DOMAIN` dan `ACCESS_AUD` di `wrangler.jsonc`, sebelum memeriksa `ADMIN_TOKEN`. Di lokal pemeriksaan ini dimatikan lewat `.dev.vars`.
+- Anti-spam: Cloudflare Turnstile, honeypot, maksimal 3 tautan per kiriman, 6 kiriman per jam dan 20 per hari per pengunjung, serta pemeriksaan asal permintaan. Laporan juga memerlukan Turnstile, maksimal 10 per jam per pengunjung dan 5 laporan terbuka per kiriman. Pengunjung IPv6 dihitung per jaringan /64.
+- Privasi: alamat IP tidak disimpan, hanya hash berkunci rahasia (HMAC) yang berganti setiap hari dan dihapus otomatis setelah 2 hari. Tidak ada cookie.
+- Lapisan kedua halaman moderator: Cloudflare Access (aplikasi "Moderasi Forum Celah", login kode email/one-time PIN) melindungi `/forum/admin` dan `/api/admin`. Worker juga memverifikasi token Access (`Cf-Access-Jwt-Assertion`) memakai `ACCESS_TEAM_DOMAIN` dan `ACCESS_AUD` di `wrangler.jsonc`, sebelum memeriksa `ADMIN_TOKEN`. Di localhost pemeriksaan ini dimatikan lewat `.dev.vars`; di produksi, halaman moderator nonaktif bila kedua nilai itu kosong.
 
 Pengaturan di Cloudflare (Workers & Pages › celah-website › Settings › Variables and Secrets):
 
@@ -74,6 +77,7 @@ Pengaturan di Cloudflare (Workers & Pages › celah-website › Settings › Var
 | `TURNSTILE_SECRET` | Secret | Secret key widget Turnstile |
 | `ADMIN_TOKEN` | Secret | Kata sandi halaman moderator, minimal 24 karakter |
 | `NOTIFY_TO` | Secret | Email moderator untuk notifikasi kiriman baru (harus alamat tujuan terverifikasi di Email Routing) |
+| `IP_SALT` | Secret (opsional) | Kunci acak untuk hash IP. Bila kosong, `TURNSTILE_SECRET` yang dipakai |
 
 Notifikasi email: setiap kiriman baru memicu email ke `NOTIFY_TO` lewat Cloudflare Email Routing (pengirim `forum@celah.org`), maksimal satu email per 15 menit. Ringkasan harian dikirim pukul 07.00 WIB bila masih ada kiriman menunggu. Email hanya berisi kategori dan judul, tanpa isi kiriman. Tanpa `NOTIFY_TO` atau Email Routing, notifikasi dilewati tanpa mengganggu forum.
 
