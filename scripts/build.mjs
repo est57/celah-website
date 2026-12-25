@@ -1,8 +1,9 @@
 // Build step for celah.org, run by wrangler before every deploy (wrangler.jsonc)
 // and locally with: node scripts/build.mjs
 //
-// 1. Fetch the latest Celah release and the guide from GitHub (falls back to
-//    the copies in content/ when offline).
+// 1. Fetch the latest Celah release and the guide with its pictures from GitHub
+//    (falls back to the copies in content/ and public/panduan/gambar/ when offline).
+//    GUIDE_DIR=<app repo>/docs previews a guide that is not on GitHub yet.
 // 2. Fill the Indonesian home page (public/index.html): version, FAQ, JSON-LD.
 // 3. Generate the English home page (public/en/index.html) from content/en.json.
 // 4. Generate the guide page (public/panduan/index.html) from content/panduan.md.
@@ -57,10 +58,15 @@ try {
 }
 const version = release.tag.replace(/^v/, "");
 
+const GUIDE_DIR = process.env.GUIDE_DIR || "";
+const guideFile = async (path) =>
+  GUIDE_DIR
+    ? readFileSync(join(GUIDE_DIR, path))
+    : Buffer.from(await (await fetchWithTimeout(`https://raw.githubusercontent.com/${REPO}/main/docs/${path}`)).arrayBuffer());
+
 let guideMd = read(join(CONTENT, "panduan.md"));
 try {
-  const res = await fetchWithTimeout(`https://raw.githubusercontent.com/${REPO}/main/docs/PANDUAN.md`);
-  const text = await res.text();
+  const text = (await guideFile("PANDUAN.md")).toString("utf8");
   if (text.length > 500 && text.startsWith("#")) {
     guideMd = text;
     write(join(CONTENT, "panduan.md"), text);
@@ -68,6 +74,33 @@ try {
 } catch (e) {
   console.warn(`guide: using content/panduan.md (${e.message})`);
 }
+
+// Pictures of the guide, copied to the site because the CSP allows only its own images.
+// Maps the path written in PANDUAN.md to { src, width, height }.
+const GUIDE_IMAGES = new Map();
+const PNG_START = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const isPng = (b) => b.length > 24 && b.length < 3_000_000 && b.subarray(0, 8).equals(PNG_START);
+await Promise.all(
+  [...new Set([...guideMd.matchAll(/^!\[[^\]]*\]\((panduan\/gambar\/[a-z0-9-]+\.png)\)\s*$/gm)].map((m) => m[1]))].map(async (path) => {
+    const file = join(PUBLIC, path);
+    let png = existsSync(file) ? readFileSync(file) : null;
+    try {
+      const fresh = await guideFile(path);
+      if (!isPng(fresh)) throw new Error("not a PNG under 3 MB");
+      if (!png?.equals(fresh)) {
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, fresh);
+        console.log(`wrote public/${path}`);
+      }
+      png = fresh;
+    } catch (e) {
+      console.warn(`guide picture ${path}: ${png ? "using the copy in public/" : "left out"} (${e.message})`);
+    }
+    if (!png) return;
+    const hash = createHash("sha256").update(png).digest("hex").slice(0, 10);
+    GUIDE_IMAGES.set(path, { src: `/${path}?v=${hash}`, width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
+  })
+);
 
 const EN = JSON.parse(read(join(CONTENT, "en.json")));
 const FAQ = JSON.parse(read(join(CONTENT, "faq.json")));
@@ -189,7 +222,7 @@ function inline(text) {
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?=[^*\w]|$)/g, "$1<em>$2</em>")
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-    .replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, '<a href="$2">$1</a>');
+    .replace(/\[([^\]]+)\]\(((?:\/|#)[^)\s]*)\)/g, '<a href="$2">$1</a>');
   return s.replace(/\u0000(\d+)\u0000/g, (m, i) => `<code>${codes[i]}</code>`);
 }
 const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -210,6 +243,15 @@ function markdown(md) {
       const id = slug(m[2]);
       if (level === 2) toc.push({ id, text: m[2] });
       out.push(`<h${level} id="${id}">${inline(m[2])}</h${level}>`);
+      i++;
+    } else if ((m = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/))) {
+      // The pictures are screenshots at 1.5 pixels per point; a click opens the full size.
+      const img = GUIDE_IMAGES.get(m[2]);
+      if (img) {
+        out.push(
+          `<a class="shot" href="${img.src}" target="_blank" rel="noopener"><img src="${img.src}" alt="${esc(m[1])}" width="${Math.round(img.width / 1.5)}" height="${Math.round(img.height / 1.5)}" loading="lazy" decoding="async"></a>`
+        );
+      }
       i++;
     } else if (line.startsWith("```")) {
       const code = [];

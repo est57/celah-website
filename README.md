@@ -29,7 +29,7 @@ Otomatis setiap push ke `main` lewat Cloudflare Workers Builds.
 
 Jalankan setelah mengubah teks atau tampilan, lalu commit hasilnya. Skrip ini:
 
-1. Mengambil versi rilis terbaru dan `docs/PANDUAN.md` dari repo aplikasi di GitHub (bila offline, memakai salinan di `content/`).
+1. Mengambil versi rilis terbaru, `docs/PANDUAN.md`, dan gambar panduan dari repo aplikasi di GitHub (bila offline, memakai salinan di `content/` dan `public/panduan/gambar/`). Untuk melihat panduan yang belum ada di GitHub: `GUIDE_DIR=/path/ke/repo-aplikasi/docs node scripts/build.mjs`.
 2. Mengisi halaman Indonesia `public/index.html`: angka versi, FAQ, dan data terstruktur (JSON-LD).
 3. Membuat halaman Inggris `public/en/index.html` dari `content/en.json`. Build gagal bila ada teks yang belum diterjemahkan.
 4. Membuat halaman panduan `public/panduan/index.html` dari `content/panduan.md`.
