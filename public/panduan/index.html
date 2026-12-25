@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="celah-build" content="7540c363d54b4dde">
+  <meta name="celah-build" content="c82916f14d7d1784">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panduan Celah: Cara Mencari Research Gap dan Analisis Bibliometrik</title>
   <meta name="description" content="Panduan lengkap Celah: cara mengumpulkan dan merapikan data Scopus, Web of Science, PubMed, dan OpenAlex, menjalankan analisis bibliometrik, menemukan research gap, dan menyusun draf laporan.">
@@ -31,7 +31,7 @@
   "inLanguage": "id",
   "url": "https://celah.org/panduan/",
   "image": "https://celah.org/assets/og-id.png",
-  "dateModified": "2026-11-30",
+  "dateModified": "2026-12-25",
   "about": {
     "@id": "https://celah.org/#app"
   },
@@ -43,7 +43,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=0f3b57f2a1">
+  <link rel="stylesheet" href="/styles.css?v=713e1fd81b">
   <script src="/i18n.js?v=a1f3dd075b"></script>
 </head>
 <body>
@@ -93,70 +93,338 @@
       <p class="guide-toc-title">Daftar isi</p>
       <ol>
         <li><a href="#1-mulai-cepat">Mulai cepat</a></li>
-        <li><a href="#2-mengumpulkan-dokumen">Mengumpulkan dokumen</a></li>
-        <li><a href="#3-merapikan-data">Merapikan data</a></li>
-        <li><a href="#4-analisis">Analisis</a></li>
-        <li><a href="#5-mencari-celah">Mencari celah</a></li>
-        <li><a href="#6-laporan">Laporan</a></li>
-        <li><a href="#7-proyek-cadangan-dan-privasi">Proyek, cadangan, dan privasi</a></li>
-        <li><a href="#8-pintasan">Pintasan</a></li>
-        <li><a href="#9-masalah-umum">Masalah umum</a></li>
+        <li><a href="#2-pemasangan-dan-pengaturan">Pemasangan dan pengaturan</a></li>
+        <li><a href="#3-mengumpulkan-dokumen">Mengumpulkan dokumen</a></li>
+        <li><a href="#4-pdf-artikel">PDF artikel</a></li>
+        <li><a href="#5-merapikan-data">Merapikan data</a></li>
+        <li><a href="#6-skrining">Skrining</a></li>
+        <li><a href="#7-analisis">Analisis</a></li>
+        <li><a href="#8-mencari-celah">Mencari celah</a></li>
+        <li><a href="#9-laporan">Laporan</a></li>
+        <li><a href="#10-cadangan-dan-bantuan">Cadangan dan bantuan</a></li>
       </ol>
       <a class="btn btn-primary btn-block" href="/#unduh">Unduh Celah</a>
     </aside>
     <article class="prose">
-      <p class="kicker">Versi 0.1.3</p>
+      <p class="kicker">Versi 0.1.14</p>
       <h1>Panduan Celah</h1>
 <p>Celah adalah aplikasi desktop untuk memetakan sebuah bidang riset secara bibliometrik dan menemukan celah penelitian yang didukung bukti dokumen. Semua data tersimpan di komputer Anda.</p>
+<p>Gambar di panduan ini memakai data contoh. Nomor oranye pada gambar sesuai dengan nomor dalam kurung pada teksnya. Tombol yang tampak pucat pada gambar akan aktif di aplikasi setelah koleksi atau kunci API tersedia.</p>
 <h2 id="1-mulai-cepat">1. Mulai cepat</h2>
+<p>Bila baru pertama kali memakai Celah, ikuti lima langkah berikut. Kunci API dan AI belum diperlukan.</p>
 <ol>
-<li>Buka <strong>Alur kerja</strong> (layar pertama). Layar ini menunjukkan enam langkah dan langkah berikutnya.</li>
-<li>Buka <strong>Koleksi &amp; impor</strong>, tulis topik riset, pilih sumber, lalu klik cari. Atau impor ekspor Scopus (CSV/BibTeX/RIS), Web of Science (TXT, <em>Full record and cited references</em>), PubMed (<em>PubMed format</em>, .nbib/.txt), atau RIS dari Zotero, Mendeley, dan EndNote.</li>
-<li>Rapikan data: gabungkan <strong>Duplikat</strong>, terima saran <strong>Sinonim kata kunci</strong>, dan satukan <strong>Nama penulis</strong>.</li>
-<li>Jelajahi struktur bidang, lalu buka <strong>Gap Explorer</strong> untuk meninjau kandidat celah.</li>
-<li>Tandai celah <strong>Diterima</strong>, verifikasi ke literatur terbaru, lalu susun laporan di <strong>Laporan &amp; ekspor</strong>.</li>
+<li><a href="#3-mengumpulkan-dokumen">Kumpulkan dokumen</a>: buka <strong>Koleksi &amp; impor</strong>, tulis topik riset dalam bahasa Inggris, pilih sumber data, lalu klik <strong>Cari</strong>. Bila sudah memiliki ekspor Scopus, Web of Science, atau Zotero, klik <strong>Impor file ekspor</strong>.</li>
+<li><a href="#5-merapikan-data">Rapikan data</a>: buka <strong>Alur kerja</strong>. Kartu <strong>Rapikan data</strong> menunjukkan duplikat, sinonim, dan ejaan nama yang perlu diperiksa.</li>
+<li><a href="#7-analisis">Kenali bidangnya</a>: buka <strong>Konseptual</strong>. Peta tematik menunjukkan tema utama, tema yang baru muncul, dan tema yang jarang terhubung.</li>
+<li><a href="#8-mencari-celah">Tinjau kandidat celah</a>: buka <strong>Gap Explorer</strong>, baca bukti setiap kandidat, lalu tandai <strong>Diterima</strong>, <strong>Perlu cek</strong>, atau <strong>Ditolak</strong>. Periksa juga literatur terbaru.</li>
+<li><a href="#9-laporan">Susun laporan</a>: buka <strong>Laporan &amp; ekspor</strong>. Celah yang Anda terima sudah tersusun menjadi draf yang dapat disimpan sebagai Word atau disalin.</li>
 </ol>
-<h2 id="2-mengumpulkan-dokumen">2. Mengumpulkan dokumen</h2>
+<p>Kandidat celah dan draf adalah titik awal. Periksa dokumen aslinya sebelum memakainya dalam tulisan.</p>
+<h2 id="2-pemasangan-dan-pengaturan">2. Pemasangan dan pengaturan</h2>
+<h3 id="memasang-celah">Memasang Celah</h3>
+<p>Unduh berkas yang sesuai dari halaman <a href="https://github.com/est57/celah-research-gap/releases/latest" target="_blank" rel="noopener">Releases</a>.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Sistem</th><th>Berkas</th></tr></thead>
+<tbody>
+<tr><td>macOS Apple Silicon (M1 dan setelahnya)</td><td><code>Celah_x.y.z_aarch64.dmg</code></td></tr>
+<tr><td>macOS Intel</td><td><code>Celah_x.y.z_x64.dmg</code></td></tr>
+<tr><td>Windows 10/11</td><td><code>Celah_x.y.z_x64-setup.exe</code></td></tr>
+<tr><td>Linux</td><td><code>.AppImage</code>, <code>.deb</code>, atau <code>.rpm</code></td></tr>
+</tbody>
+</table></div>
+<p>Buka berkasnya. Di macOS, seret Celah ke folder Applications. Sistem dapat memberi peringatan sekali karena installer belum memakai sertifikat pengembang berbayar:</p>
+<ul>
+<li><strong>macOS</strong>: buka Pengaturan Sistem &gt; Privasi &amp; Keamanan, lalu klik <strong>Tetap Buka</strong>.</li>
+<li><strong>Windows</strong>: klik <strong>Info selengkapnya</strong>, lalu <strong>Tetap jalankan</strong>.</li>
+<li><strong>Linux (AppImage)</strong>: jalankan <code>chmod +x Celah_*.AppImage</code>, lalu buka berkasnya.</li>
+</ul>
+<h3 id="mengenal-layar-utama">Mengenal layar utama</h3>
+<a class="shot" href="/panduan/gambar/01-alur-kerja.png?v=67f40bee88" target="_blank" rel="noopener"><img src="/panduan/gambar/01-alur-kerja.png?v=67f40bee88" alt="Layar Alur kerja" width="1200" height="734" loading="lazy" decoding="async"></a>
+<ol>
+<li><strong>Menu proyek</strong> untuk membuat atau mengganti proyek.</li>
+<li><strong>Menu utama</strong> di sisi kiri, disusun menurut urutan kerja: data, analisis, pencarian celah, lalu keluaran.</li>
+<li><strong>Tombol pada kartu</strong> membuka layar yang dibutuhkan untuk langkah tersebut.</li>
+<li><strong>Tandai selesai</strong> dan <strong>Tambah catatan</strong> untuk mencatat kemajuan Anda sendiri.</li>
+</ol>
+<p><strong>Alur kerja</strong> adalah tempat terbaik untuk memulai. Kartu dengan garis tepi biru adalah langkah berikutnya. Kotak pencarian di bagian atas (Cmd K atau Ctrl K) mencari perintah, dokumen, dan penulis.</p>
+<h3 id="mengatur-proyek">Mengatur proyek</h3>
+<p>Gunakan satu proyek untuk satu topik. Setiap proyek memiliki koleksi, review, sinonim, dan ide masing-masing.</p>
+<a class="shot" href="/panduan/gambar/02-proyek.png?v=e15e632fe3" target="_blank" rel="noopener"><img src="/panduan/gambar/02-proyek.png?v=e15e632fe3" alt="Menu proyek" width="1200" height="250" loading="lazy" decoding="async"></a>
+<ol>
+<li>Klik nama proyek (1).</li>
+<li>Tulis nama proyek baru, lalu klik <strong>Buat</strong>. Untuk berpindah, klik <strong>Buka</strong> pada proyek yang dituju.</li>
+<li><strong>Ekspor</strong> menyimpan proyek sebagai satu file, dan <strong>Impor proyek dari file</strong> membukanya di komputer lain.</li>
+</ol>
+<h3 id="memasang-kunci-api">Memasang kunci API</h3>
+<p>Kunci API bersifat opsional untuk pencarian dasar, tetapi membuat pencarian lebih lancar. Buka <strong>Pengaturan</strong>, tab <strong>Sumber data</strong>.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Layanan</th><th>Kegunaan</th><th>Tempat membuat kunci</th></tr></thead>
+<tbody>
+<tr><td>OpenAlex</td><td>Kuota pencarian milik sendiri</td><td>openalex.org/settings/api</td></tr>
+<tr><td>Semantic Scholar</td><td>Mengurangi penolakan; cuplikan isi paper untuk uji mendalam</td><td>semanticscholar.org/product/api</td></tr>
+<tr><td>NCBI (PubMed)</td><td>Pencarian besar lebih cepat</td><td>ncbi.nlm.nih.gov/account</td></tr>
+<tr><td>Scopus (Elsevier)</td><td>Wajib untuk mencari di Scopus</td><td>dev.elsevier.com/apikey/manage</td></tr>
+<tr><td>Unpaywall</td><td>Mencari PDF akses terbuka; cukup alamat email</td><td>tidak memerlukan kunci</td></tr>
+</tbody>
+</table></div>
+<p>Crossref, Europe PMC, dan arXiv tidak memerlukan kunci.</p>
+<h3 id="memilih-penyedia-ai">Memilih penyedia AI</h3>
+<p>Fitur AI bersifat opsional. Semua analisis bibliometrik dan Gap Explorer tetap berjalan tanpa AI.</p>
+<a class="shot" href="/panduan/gambar/03-pengaturan-kunci.png?v=4b13fda68c" target="_blank" rel="noopener"><img src="/panduan/gambar/03-pengaturan-kunci.png?v=4b13fda68c" alt="Pengaturan penyedia AI" width="1200" height="674" loading="lazy" decoding="async"></a>
+<ol>
+<li>Pilih penyedia AI (1).</li>
+<li>Buat kunci di situs penyedia tersebut, lalu tempel di kolom <strong>Kunci API</strong> (2).</li>
+<li>Klik <strong>Simpan</strong> (3).</li>
+</ol>
+<div class="table-wrap"><table>
+<thead><tr><th>Penyedia</th><th>Tempat membuat kunci</th><th>Yang perlu diketahui</th></tr></thead>
+<tbody>
+<tr><td>OpenAI</td><td>platform.openai.com/api-keys</td><td>Tagihan API terpisah dari langganan ChatGPT</td></tr>
+<tr><td>Google Gemini</td><td>aistudio.google.com/apikey</td><td>Pada paket gratis, Google dapat memakai data yang dikirim untuk meningkatkan layanannya</td></tr>
+<tr><td>DeepSeek</td><td>platform.deepseek.com/api_keys</td><td>Data diproses di Tiongkok; topik semantik dan fitur turunannya tidak tersedia</td></tr>
+</tbody>
+</table></div>
+<p>Pemakaian ditagih oleh penyedia pada akun Anda. Kunci disimpan di keychain sistem, bukan di file. Judul dan abstrak hanya dikirim ketika Anda menjalankan fitur AI, dan teks PDF hanya setelah Anda menyetujuinya.</p>
+<h3 id="mengubah-tampilan-dan-bahasa">Mengubah tampilan dan bahasa</h3>
+<p>Buka <strong>Pengaturan</strong>, tab <strong>Tampilan</strong>, untuk mengganti bahasa (Indonesia atau English), tema, ukuran tampilan, format angka, serta gaya sitasi dan bahasa bawaan laporan.</p>
+<a class="shot" href="/panduan/gambar/04-tampilan.png?v=f20a372161" target="_blank" rel="noopener"><img src="/panduan/gambar/04-tampilan.png?v=f20a372161" alt="Pengaturan tampilan" width="1200" height="614" loading="lazy" decoding="async"></a>
+<h3 id="memperbarui-aplikasi">Memperbarui aplikasi</h3>
+<p>Celah memberi tahu bila tersedia versi baru. Anda juga dapat membuka <strong>Pengaturan</strong>, tab <strong>Tentang</strong>, lalu klik <strong>Periksa pembaruan</strong>. Koleksi tidak berubah, dan aplikasi dimulai ulang setelah pemasangan selesai.</p>
+<h2 id="3-mengumpulkan-dokumen">3. Mengumpulkan dokumen</h2>
+<p>Koleksi yang memadai biasanya berisi ratusan sampai beberapa ribu dokumen.</p>
+<h3 id="mencari-dari-dalam-celah">Mencari dari dalam Celah</h3>
+<a class="shot" href="/panduan/gambar/05-cari-dokumen.png?v=d1b584a1ec" target="_blank" rel="noopener"><img src="/panduan/gambar/05-cari-dokumen.png?v=d1b584a1ec" alt="Form pencarian" width="1200" height="614" loading="lazy" decoding="async"></a>
+<ol>
+<li>Tulis kata kunci (1). Gunakan bahasa Inggris, <code>OR</code> untuk sinonim, dan tanda kutip untuk frasa, misalnya <code>(&quot;deep learning&quot; OR CNN) tuberculosis</code>.</li>
+<li>Atur rentang tahun, jenis dokumen, dan jumlah maksimum per sumber (paling banyak 1.000), lalu centang sumbernya (2).</li>
+<li>Klik <strong>Cari</strong> (3). Dokumen yang sudah ada dilewati atau digabungkan secara otomatis.</li>
+</ol>
 <div class="table-wrap"><table>
 <thead><tr><th>Sumber</th><th>Kunci API</th><th>Catatan</th></tr></thead>
 <tbody>
 <tr><td>OpenAlex</td><td>disarankan</td><td>Paling lengkap: abstrak, kata kunci, afiliasi, rujukan berupa ID</td></tr>
 <tr><td>Semantic Scholar</td><td>disarankan</td><td>Tanpa kunci sering ditolak karena kuota bersama</td></tr>
 <tr><td>PubMed</td><td>opsional</td><td>Kunci menaikkan batas 3 menjadi 10 permintaan per detik</td></tr>
-<tr><td>Crossref</td><td>tidak</td><td>Rujukan berupa teks, berguna untuk RPYS dan rujukan teratas</td></tr>
+<tr><td>Crossref</td><td>tidak</td><td>Rujukan berupa teks, berguna untuk Akar sejarah dan Rujukan teratas</td></tr>
 <tr><td>Europe PMC, arXiv</td><td>tidak</td><td>Biomedis dan pracetak</td></tr>
+<tr><td>Scopus</td><td>wajib</td><td>Perlu langganan Scopus institusi; memuat ID penulis dan afiliasi Scopus</td></tr>
 </tbody>
 </table></div>
-<p>Kunci API diatur di <strong>Pengaturan → Sumber data</strong> dan disimpan di keychain sistem, bukan di file. Koleksi yang memadai biasanya berisi ratusan sampai beberapa ribu dokumen.</p>
-<p><strong>Daftar rujukan</strong> dibutuhkan Ko-sitasi, Rujukan teratas, Akar sejarah, dan Kopling. Ekspor Scopus hanya menyertakannya bila kolom References dicentang. Bila rujukan kosong, layar-layar itu menampilkan tombol <em>Lengkapi rujukan dari Crossref</em>, yang mengambil daftar rujukan lewat DOI (600 dokumen sekali jalan). Mengimpor ulang file yang sama juga melengkapi dokumen yang sudah ada tanpa menggandakannya.</p>
-<p><strong>Kualitas metadata</strong> menunjukkan kelengkapan tiap bidang dan analisis mana yang siap. Bila rujukan atau institusi kurang, buka <strong>Intelektual → Historiograf</strong> atau <strong>Penulis → Afiliasi</strong>, lalu klik <em>Lengkapi rujukan &amp; institusi dari OpenAlex</em>.</p>
-<h2 id="3-merapikan-data">3. Merapikan data</h2>
-<ul>
-<li><strong>Duplikat</strong>: pasangan rekaman yang sama dari sumber berbeda. Gabungkan agar tidak dihitung dua kali.</li>
-<li><strong>Sinonim kata kunci</strong>: misalnya <em>CNN</em> dan <em>convolutional neural network</em>. Sinonim aktif berlaku di semua analisis.</li>
-<li><strong>Nama penulis</strong>: ejaan berbeda untuk orang yang sama (<em>Rahman, M.</em> dan <em>Rahman M</em>).</li>
-<li><strong>Filter analisis</strong>: batasi tahun, jenis dokumen, asal, atau sumber. Filter berlaku di semua analisis sampai diubah lagi.</li>
-</ul>
-<h2 id="4-analisis">4. Analisis</h2>
+<h3 id="mengimpor-file-ekspor">Mengimpor file ekspor</h3>
+<p>Klik <strong>Impor file ekspor</strong> (5 pada gambar di atas), lalu pilih filenya.</p>
 <div class="table-wrap"><table>
-<thead><tr><th>Layar</th><th>Isi</th></tr></thead>
+<thead><tr><th>Asal</th><th>Format</th></tr></thead>
 <tbody>
-<tr><td>Ringkasan</td><td>Informasi utama, produksi tahunan, sitasi per tahun, plot tiga bidang, dokumen paling disitasi</td></tr>
-<tr><td>Sumber</td><td>Sumber paling relevan, hukum Bradford, tabel dan dinamika sumber, kuartil jurnal (SJR)</td></tr>
-<tr><td>Penulis</td><td>Hukum Lotka, produksi dan dampak penulis, tabel penulis (dengan penyatuan nama), afiliasi</td></tr>
-<tr><td>Negara &amp; kolaborasi</td><td>Produksi dan dampak per negara (SCP/MCP), peta dunia dan jaringan kolaborasi negara</td></tr>
-<tr><td>Konseptual</td><td>Peta tematik, analisis kata, ko-kemunculan, evolusi tematik, analisis faktorial, sinonim</td></tr>
-<tr><td>Intelektual</td><td>Ko-sitasi, rujukan teratas, kopling bibliografis dan peta kopling, historiograf, akar sejarah (RPYS)</td></tr>
-<tr><td>Sosial</td><td>Jaringan kolaborasi penulis</td></tr>
+<tr><td>Scopus</td><td><code>.csv</code>, <code>.bib</code>, atau <code>.ris</code>; centang kolom <em>References</em> saat mengekspor</td></tr>
+<tr><td>Web of Science</td><td><code>.txt</code> (<em>Plain text</em>, <em>Full record and cited references</em>)</td></tr>
+<tr><td>PubMed</td><td><code>.nbib</code> atau <code>.txt</code> (<em>PubMed format</em>)</td></tr>
+<tr><td>Zotero, Mendeley, EndNote</td><td><code>.ris</code></td></tr>
 </tbody>
 </table></div>
-<p>Setiap menu membuka halaman sendiri; tidak ada dua menu yang menampilkan isi yang sama.</p>
-<p><strong>Kuartil jurnal (SJR)</strong>: unduh data dari scimagojr.com (<em>Download data</em>), lalu impor di Sumber, tab Kuartil (SJR). Celah mencocokkan jurnal lewat ISSN, lalu lewat judul, dan memakai kuartil terbaik jurnal pada tahun peringkat yang diimpor. Kuartil lalu bisa dipakai sebagai filter di Filter analisis dan muncul di Draf metode &amp; hasil.</p>
-<p>Grafik jaringan dan historiograf bisa di-zoom dengan roda mouse dan digeser dengan menyeret. Hampir semua grafik bisa disimpan sebagai SVG atau PNG lewat tombol di kanan atas panelnya.</p>
-<p><strong>Rujukan teratas</strong> menandai karya yang sering dirujuk tetapi belum ada di koleksi. Karya ber-DOI bisa ditambahkan langsung dari OpenAlex; asalnya tercatat sebagai <em>OpenAlex (rujukan)</em> sehingga bisa dihapus bersama bila tidak jadi dipakai.</p>
-<h2 id="5-mencari-celah">5. Mencari celah</h2>
-<p><strong>Tema peluang</strong> mengambil tema dari kuadran niche dan baru muncul pada peta tematik, menandainya <em>Sedang naik</em>, <em>Menurun</em>, atau <em>Niche matang</em>, lalu mengurutkannya dari yang paling menjanjikan. Dari setiap tema Anda bisa langsung menguji gabungannya dengan konsep lain atau membuka dokumennya.</p>
-<p><strong>Gap Explorer</strong> menggabungkan beberapa detektor. Setiap kandidat punya skor (kebaruan, bukti, momentum), dokumen bukti, dan pertanyaan riset.</p>
+<p>Mengimpor ulang file yang sama akan melengkapi dokumen yang sudah ada tanpa menggandakannya.</p>
+<h3 id="memakai-scopus">Memakai Scopus</h3>
+<p>Pencarian Scopus memerlukan kunci API Elsevier dan langganan Scopus institusi. Langganan dikenali dari jaringan kampus. Di luar kampus, isi <em>Token institusi Scopus</em> di Pengaturan; token diminta ke perpustakaan.</p>
+<p>Elsevier membatasi pemakaian per minggu: 20.000 permintaan untuk pencarian dan metrik jurnal, serta 10.000 untuk daftar rujukan. Bila kuota habis, Celah menampilkan perkiraan waktu kuota pulih.</p>
+<h3 id="memantau-topik">Memantau topik</h3>
+<p>Klik <strong>Simpan sebagai pantauan</strong> (4) agar pencarian dapat dijalankan lagi. Daftarnya ada di tab <strong>Pantau topik</strong>.</p>
+<a class="shot" href="/panduan/gambar/06-pantau-topik.png?v=6299e266a7" target="_blank" rel="noopener"><img src="/panduan/gambar/06-pantau-topik.png?v=6299e266a7" alt="Tab Pantau topik" width="1200" height="534" loading="lazy" decoding="async"></a>
+<ul>
+<li><strong>Jalankan sekarang</strong> menambahkan hanya terbitan yang belum ada di koleksi.</li>
+<li>Jadwal dapat diatur setiap hari atau setiap minggu. Jadwal berjalan selama Celah terbuka, dan Anda menerima notifikasi bila ada paper baru.</li>
+</ul>
+<h3 id="memeriksa-kualitas-metadata">Memeriksa kualitas metadata</h3>
+<p>Tab <strong>Kualitas metadata</strong> menunjukkan kelengkapan setiap bidang data dan analisis mana yang siap dipakai.</p>
+<a class="shot" href="/panduan/gambar/07-kualitas.png?v=b1a4d921b6" target="_blank" rel="noopener"><img src="/panduan/gambar/07-kualitas.png?v=b1a4d921b6" alt="Tab Kualitas metadata" width="1200" height="734" loading="lazy" decoding="async"></a>
+<div class="table-wrap"><table>
+<thead><tr><th>Yang kurang</th><th>Cara melengkapi</th></tr></thead>
+<tbody>
+<tr><td>Daftar rujukan</td><td><em>Lengkapi rujukan dari Crossref</em> di layar Intelektual (600 dokumen sekali jalan)</td></tr>
+<tr><td>Rujukan dokumen Scopus</td><td><em>Lengkapi rujukan dari Scopus</em> di layar yang sama (100 dokumen sekali jalan, memakai kuota mingguan)</td></tr>
+<tr><td>Rujukan dan institusi</td><td><em>Lengkapi rujukan &amp; institusi dari OpenAlex</em> di <strong>Intelektual</strong>, tab Historiograf, atau <strong>Penulis</strong>, tab Afiliasi</td></tr>
+</tbody>
+</table></div>
+<p>Daftar rujukan dibutuhkan oleh Ko-sitasi, Rujukan teratas, Kopling, Historiograf, dan Akar sejarah.</p>
+<h3 id="artikel-yang-ditarik">Artikel yang ditarik</h3>
+<p>Celah memeriksa status penarikan artikel melalui Crossref, termasuk data Retraction Watch, setiap kali koleksi bertambah dan mengulanginya setelah 30 hari. Dokumen bertanda <strong>Ditarik</strong> atau <strong>Dipertanyakan</strong> ditampilkan di tab Kualitas metadata, daftar dokumen, bukti celah, dan draf laporan.</p>
+<p>Celah tidak menghapus dokumen tersebut. Klik <strong>Buka pemberitahuan</strong>, baca alasannya, lalu putuskan apakah dokumen masih layak dikutip. Dokumen tanpa DOI tidak dapat diperiksa.</p>
+<h2 id="4-pdf-artikel">4. PDF artikel</h2>
+<p>PDF membantu Celah menemukan keterbatasan dan saran penelitian yang ditulis penulis di badan artikel. PDF dibaca di komputer Anda dan hanya kutipannya yang disimpan. Hasil pindaian tidak dapat dibaca karena tidak memuat teks.</p>
+<h3 id="melampirkan-satu-pdf">Melampirkan satu PDF</h3>
+<ol>
+<li>Di tab <strong>Koleksi</strong>, klik judul dokumen untuk membuka rinciannya.</li>
+<li>Pada bagian <strong>PDF artikel</strong>, klik <strong>Lampirkan PDF</strong> dan pilih berkasnya.</li>
+<li>Celah menampilkan kalimat tentang keterbatasan dan saran penelitian beserta halamannya. Nomor halaman mengikuti berkas PDF, sehingga dapat berbeda dari nomor yang tercetak.</li>
+</ol>
+<a class="shot" href="/panduan/gambar/08-lampirkan-pdf.png?v=5ff20934ac" target="_blank" rel="noopener"><img src="/panduan/gambar/08-lampirkan-pdf.png?v=5ff20934ac" alt="Bagian PDF artikel pada rincian dokumen" width="325" height="607" loading="lazy" decoding="async"></a>
+<p>Di rincian dokumen yang sama, Anda dapat menulis catatan dan tag, misalnya <em>bab 2</em> atau <em>sudah dibaca</em>.</p>
+<h3 id="melampirkan-banyak-pdf">Melampirkan banyak PDF</h3>
+<p>Klik <strong>Lampirkan banyak PDF</strong> di tab Koleksi (paling banyak 300 berkas). Celah mencocokkan setiap berkas dengan dokumen di koleksi melalui judul dan DOI.</p>
+<a class="shot" href="/panduan/gambar/09-banyak-pdf.png?v=f21c9548de" target="_blank" rel="noopener"><img src="/panduan/gambar/09-banyak-pdf.png?v=f21c9548de" alt="Hasil pencocokan banyak PDF" width="670" height="547" loading="lazy" decoding="async"></a>
+<div class="table-wrap"><table>
+<thead><tr><th>Status</th><th>Artinya</th><th>Yang perlu dilakukan</th></tr></thead>
+<tbody>
+<tr><td>Terlampir</td><td>Berkas pasti cocok</td><td>Tidak ada</td></tr>
+<tr><td>Meragukan (2)</td><td>Ada beberapa kemungkinan dokumen</td><td>Pilih dokumennya (3), lalu klik <strong>Lampirkan</strong> (4) atau <strong>Lewati</strong></td></tr>
+<tr><td>Sudah ada</td><td>Dokumennya telah memiliki PDF</td><td>Pilih <strong>Ganti PDF</strong> atau <strong>Lewati</strong></td></tr>
+<tr><td>Tidak ditemukan</td><td>Tidak ada dokumen yang cocok</td><td>Lampirkan dari rincian dokumennya bila artikelnya ada di koleksi</td></tr>
+<tr><td>Gagal</td><td>Berkas tidak memuat teks</td><td>Gunakan PDF asli, bukan hasil pindaian</td></tr>
+</tbody>
+</table></div>
+<h3 id="membaca-pdf-dengan-ai">Membaca PDF dengan AI</h3>
+<p>AI membaca teks lengkap artikel, lalu mengisi tujuan, metode, data, hasil, dan keterbatasan di <a href="#matriks-literatur">Matriks literatur</a>. Fitur ini memerlukan <a href="#memilih-penyedia-ai">kunci penyedia AI</a>.</p>
+<ol>
+<li>Untuk satu artikel, klik <strong>Baca dengan AI</strong> di rincian dokumen. Untuk banyak artikel, centang artikelnya (5 pada gambar di atas), lalu klik <strong>Baca ... PDF dengan AI</strong> (1).</li>
+<li>Periksa jumlah halaman dan kata (1) serta perkiraan biaya (2) pada kotak persetujuan.</li>
+<li>Klik <strong>Kirim dan baca</strong> (3). Tidak ada teks yang dikirim sebelum Anda menekan tombol ini.</li>
+</ol>
+<a class="shot" href="/panduan/gambar/10-persetujuan-ai.png?v=602f7a3df3" target="_blank" rel="noopener"><img src="/panduan/gambar/10-persetujuan-ai.png?v=602f7a3df3" alt="Kotak persetujuan sebelum teks dikirim ke penyedia AI" width="644" height="224" loading="lazy" decoding="async"></a>
+<p>Sebelum mengirim:</p>
+<ul>
+<li>Periksa lisensi artikelnya. Sebagian penerbit melarang pengiriman teks lengkap ke layanan AI.</li>
+<li>Jangan mengirim naskah yang bersifat rahasia.</li>
+<li>Tagihan sebenarnya dapat berbeda dari perkiraan; lihat akun penyedia AI Anda.</li>
+</ul>
+<p>Setelah selesai:</p>
+<ul>
+<li>Setiap isian disertai kutipan asli dan halamannya. Jawaban yang kutipannya tidak ditemukan di PDF dibuang.</li>
+<li>Kutipan yang cocok belum menjamin isiannya tepat. Bandingkan keduanya, terutama bila Celah menandai angka yang tidak ada dalam kutipan.</li>
+<li>Isian yang Anda tulis tidak diubah. <strong>Lepas</strong> menghapus PDF beserta isian AI darinya, tetapi tidak menghapus isian Anda.</li>
+</ul>
+<p>Tentang pembacaan banyak PDF:</p>
+<ul>
+<li><strong>Hentikan</strong> menyelesaikan artikel yang sedang dibaca; sisanya tidak dikirim. Celah juga berhenti sendiri bila tiga artikel berturut-turut gagal. Hasil yang sudah selesai tetap tersimpan.</li>
+<li>Celah tidak menyimpan isi PDF. Untuk membaca PDF yang dilampirkan sebelumnya, pilih lagi berkasnya.</li>
+<li>Artikel yang pernah dibaca AI tidak dicentang agar tidak ditagih dua kali.</li>
+</ul>
+<h2 id="5-merapikan-data">5. Merapikan data</h2>
+<p>Data yang belum rapi dapat memunculkan celah semu. Selesaikan bab ini sebelum membuka Gap Explorer.</p>
+<h3 id="menggabungkan-duplikat">Menggabungkan duplikat</h3>
+<p>Duplikat yang persis sama sudah dilewati saat impor. Tab <strong>Duplikat</strong> di <strong>Koleksi &amp; impor</strong> berisi pasangan yang mirip, misalnya pracetak dan versi terbitnya.</p>
+<a class="shot" href="/panduan/gambar/11-duplikat.png?v=ae03d932fe" target="_blank" rel="noopener"><img src="/panduan/gambar/11-duplikat.png?v=ae03d932fe" alt="Tab Duplikat" width="1200" height="534" loading="lazy" decoding="async"></a>
+<ol>
+<li>Pilih rekaman yang dipertahankan (1). Celah menyarankan yang lebih lengkap.</li>
+<li>Klik <strong>Bukan duplikat</strong> (2) bila keduanya memang berbeda, atau <strong>Gabungkan</strong> (3).</li>
+</ol>
+<h3 id="menyatukan-sinonim-kata-kunci">Menyatukan sinonim kata kunci</h3>
+<p>Buka <strong>Konseptual</strong>, tab <strong>Sinonim kata kunci</strong>. Istilah seperti <em>CNN</em> dan <em>convolutional neural network</em> sebaiknya dihitung sebagai satu istilah.</p>
+<a class="shot" href="/panduan/gambar/12-sinonim.png?v=4c4ea01912" target="_blank" rel="noopener"><img src="/panduan/gambar/12-sinonim.png?v=4c4ea01912" alt="Tab Sinonim kata kunci" width="1200" height="674" loading="lazy" decoding="async"></a>
+<ol>
+<li>Periksa isi setiap kelompok dan hapus centang pada istilah yang tidak termasuk.</li>
+<li>Pilih istilah yang <strong>dipakai</strong>, lalu klik <strong>Satukan</strong>.</li>
+<li>Untuk menambahkan sendiri, isi kolom <strong>Satukan manual</strong>.</li>
+</ol>
+<p>Sinonim berlaku di semua analisis. Kata kunci asli pada dokumen tidak berubah.</p>
+<h3 id="menyatukan-nama-penulis">Menyatukan nama penulis</h3>
+<p>Buka <strong>Penulis</strong>, tab <strong>Tabel penulis</strong>.</p>
+<a class="shot" href="/panduan/gambar/13-nama-penulis.png?v=38a0680157" target="_blank" rel="noopener"><img src="/panduan/gambar/13-nama-penulis.png?v=38a0680157" alt="Penyatuan nama penulis" width="1200" height="734" loading="lazy" decoding="async"></a>
+<ol>
+<li>Bila banyak nama hanya berupa inisial, klik <strong>Lengkapi nama dari OpenAlex</strong> terlebih dahulu.</li>
+<li>Baca bukti pada setiap kelompok: hijau berarti ada petunjuk bahwa orangnya sama, merah berarti perlu diperiksa.</li>
+<li>Pilih nama utama, lalu klik <strong>Satukan</strong>. Gunakan <strong>Pisahkan</strong> bila keliru.</li>
+</ol>
+<p>Nama dengan ID penulis Scopus yang sama diusulkan paling atas. ID tersebut berasal dari pencarian Scopus dan ekspor CSV Scopus (kolom <em>Author(s) ID</em>).</p>
+<h3 id="membatasi-dokumen-yang-dianalisis">Membatasi dokumen yang dianalisis</h3>
+<p>Tab <strong>Filter analisis</strong> di <strong>Koleksi &amp; impor</strong> membatasi analisis menurut tahun, jenis dokumen, sumber impor, kuartil jurnal, atau sumber terbitan.</p>
+<a class="shot" href="/panduan/gambar/16-filter.png?v=80e93fbbb1" target="_blank" rel="noopener"><img src="/panduan/gambar/16-filter.png?v=80e93fbbb1" alt="Tab Filter analisis" width="1200" height="734" loading="lazy" decoding="async"></a>
+<p>Pilih kriterianya, periksa jumlah dokumen yang lolos di bagian bawah, lalu klik <strong>Terapkan filter</strong>. Filter berlaku untuk semua analisis, Gap Explorer, verifikasi, dan laporan sampai Anda klik <strong>Hapus filter</strong>. Selama aktif, tanda <strong>Filter aktif</strong> tampil di bagian atas layar.</p>
+<h2 id="6-skrining">6. Skrining</h2>
+<p>Skrining menentukan dokumen mana yang sesuai dengan kriteria penelitian. Langkah ini diperlukan untuk tinjauan sistematis dan diagram PRISMA. Buka <strong>Koleksi &amp; impor</strong>, tab <strong>Skrining</strong>.</p>
+<h3 id="menyaring-dokumen">Menyaring dokumen</h3>
+<a class="shot" href="/panduan/gambar/14-skrining.png?v=0a29ebf9a8" target="_blank" rel="noopener"><img src="/panduan/gambar/14-skrining.png?v=0a29ebf9a8" alt="Tab Skrining" width="1200" height="734" loading="lazy" decoding="async"></a>
+<ol>
+<li>Tulis kriteria inklusi dan eksklusi (1), lalu klik <strong>Simpan kriteria</strong> (2).</li>
+<li>Bila memakai AI, klik <strong>Minta saran untuk 50 dokumen berikutnya</strong> (3). Judul dan abstraknya dikirim ke penyedia AI.</li>
+<li>Baca judul dan abstrak setiap dokumen. Klik <strong>Masuk</strong> (5) atau <strong>Keluar</strong> (6). Pilih <strong>Alasan keluar</strong> terlebih dahulu agar alasannya tercatat di diagram PRISMA.</li>
+<li><strong>Ikuti saran</strong> (4) menerapkan saran AI pada dokumen itu. Keputusan tetap ada pada Anda.</li>
+</ol>
+<p>Dokumen yang <em>Keluar</em> tidak ikut dianalisis, sedangkan dokumen yang belum disaring tetap dianalisis. Mengubah kriteria akan menghapus saran AI sebelumnya. Untuk mengukur keandalan saran AI, gunakan <a href="#audit-dan-replikasi">uji kesepakatan</a>.</p>
+<h3 id="skrining-oleh-dua-peneliti">Skrining oleh dua peneliti</h3>
+<p>Dua peneliti dapat menyaring dokumen yang sama secara terpisah dengan bertukar berkas, tanpa server atau akun.</p>
+<a class="shot" href="/panduan/gambar/15-dua-peneliti.png?v=e05d209021" target="_blank" rel="noopener"><img src="/panduan/gambar/15-dua-peneliti.png?v=e05d209021" alt="Skrining oleh dua peneliti" width="1200" height="734" loading="lazy" decoding="async"></a>
+<ol>
+<li><strong>Anda</strong>: simpan kriteria, lalu klik <strong>Simpan berkas untuk rekan</strong> (1). Pilih semua dokumen, atau 25% atau 10% secara acak. Kirimkan berkasnya. Berkas tidak memuat keputusan Anda.</li>
+<li><strong>Rekan</strong>: buat proyek kosong di Celah miliknya, buka berkas itu, saring semua dokumennya, klik <strong>Simpan hasil untuk rekan</strong>, lalu kirimkan kembali.</li>
+<li><strong>Anda</strong>: setelah menyaring dokumen yang sama, klik <strong>Buka berkas dari rekan</strong> (2).</li>
+<li>Celah menampilkan Cohen's kappa (3) dan dokumen yang keputusannya berbeda. Diskusikan, lalu tetapkan <strong>Keputusan akhir</strong> (4) untuk setiap perbedaan.</li>
+</ol>
+<p>Kappa dihitung dari keputusan awal kedua peneliti, sehingga tidak berubah setelah perbedaan diselesaikan. Nilainya tercantum di Draf metode &amp; hasil dan paket replikasi.</p>
+<h2 id="7-analisis">7. Analisis</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Pertanyaan</th><th>Layar</th></tr></thead>
+<tbody>
+<tr><td>Seberapa besar dan seberapa cepat bidang ini tumbuh?</td><td>Ringkasan</td></tr>
+<tr><td>Jurnal mana yang paling relevan dan ke mana naskah dapat dikirim?</td><td>Sumber</td></tr>
+<tr><td>Siapa peneliti dan institusi utamanya?</td><td>Penulis</td></tr>
+<tr><td>Negara mana yang aktif dan siapa bekerja sama dengan siapa?</td><td>Negara &amp; kolaborasi, Sosial</td></tr>
+<tr><td>Apa saja temanya dan bagaimana perkembangannya?</td><td>Konseptual</td></tr>
+<tr><td>Karya mana yang menjadi landasan bidang ini?</td><td>Intelektual</td></tr>
+</tbody>
+</table></div>
+<p>Hampir semua grafik dapat disimpan melalui tombol <strong>SVG</strong> atau <strong>PNG</strong> di kanan atas panelnya. Jaringan dan historiograf dapat diperbesar dengan roda mouse dan digeser dengan menyeret.</p>
+<h3 id="ringkasan">Ringkasan</h3>
+<a class="shot" href="/panduan/gambar/17-ringkasan.png?v=a2ec4c9dc2" target="_blank" rel="noopener"><img src="/panduan/gambar/17-ringkasan.png?v=a2ec4c9dc2" alt="Layar Ringkasan" width="1200" height="774" loading="lazy" decoding="async"></a>
+<p>Berisi informasi utama, produksi tahunan, sitasi per tahun, dan dokumen paling disitasi. Tahun berjalan digambar berarsir karena datanya belum lengkap. <strong>Plot tiga bidang</strong> menghubungkan tiga hal sekaligus, misalnya penulis, kata kunci, dan sumber; isi kolomnya dapat dipilih.</p>
+<a class="shot" href="/panduan/gambar/18-tiga-bidang.png?v=62c3514696" target="_blank" rel="noopener"><img src="/panduan/gambar/18-tiga-bidang.png?v=62c3514696" alt="Plot tiga bidang" width="1200" height="734" loading="lazy" decoding="async"></a>
+<h3 id="sumber">Sumber</h3>
+<p>Berisi sumber paling relevan, hukum Bradford, serta tabel dan dinamika sumber.</p>
+<p><strong>Kuartil jurnal</strong>: unduh data dari scimagojr.com (<em>Download data</em>), lalu impor di tab Kuartil jurnal. Celah mencocokkan jurnal lewat ISSN, lalu lewat judul, dan memakai kuartil terbaiknya. Dengan kunci API Elsevier, tab yang sama juga mengambil CiteScore, SNIP, SJR, dan bidang ilmu dari Scopus (200 jurnal sekali jalan). Kuartil SJR diutamakan; jurnal di luar data SJR mendapat kuartil dari persentil CiteScore terbaik (75 ke atas = Q1). Kolom <em>Dasar</em> menunjukkan asal kuartil.</p>
+<p><strong>Jurnal tujuan</strong>: mengurutkan jurnal di koleksi yang banyak menerbitkan dokumen tentang celah yang sudah Anda terima.</p>
+<a class="shot" href="/panduan/gambar/19-jurnal-tujuan.png?v=fb59848fa9" target="_blank" rel="noopener"><img src="/panduan/gambar/19-jurnal-tujuan.png?v=fb59848fa9" alt="Tab Jurnal tujuan" width="1200" height="734" loading="lazy" decoding="async"></a>
+<h3 id="penulis">Penulis</h3>
+<p>Berisi hukum Lotka, produksi dan dampak penulis, tabel penulis, serta afiliasi. Ejaan institusi digabung bila sama setelah singkatan dibaca penuh (<em>Univ Malaya</em> = <em>University of Malaya</em>) atau bila memiliki ID afiliasi Scopus yang sama. Kolom <em>Ejaan</em> menunjukkan jumlah ejaan yang digabung.</p>
+<h3 id="negara-kolaborasi">Negara &amp; kolaborasi</h3>
+<a class="shot" href="/panduan/gambar/20-negara.png?v=f5295b1604" target="_blank" rel="noopener"><img src="/panduan/gambar/20-negara.png?v=f5295b1604" alt="Peta kolaborasi negara" width="1200" height="774" loading="lazy" decoding="async"></a>
+<p>SCP adalah publikasi satu negara, sedangkan MCP adalah publikasi beberapa negara. Klik titik pada jaringan untuk menyorot kelompoknya. Bila peta kosong, lengkapi afiliasi di <strong>Penulis</strong>, tab Afiliasi.</p>
+<h3 id="konseptual">Konseptual</h3>
+<a class="shot" href="/panduan/gambar/21-peta-tematik.png?v=abf3ba2b44" target="_blank" rel="noopener"><img src="/panduan/gambar/21-peta-tematik.png?v=abf3ba2b44" alt="Peta tematik" width="1200" height="774" loading="lazy" decoding="async"></a>
+<p>Klik sebuah tema untuk melihat rinciannya. Letak tema pada peta menunjukkan perannya:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Kuadran</th><th>Artinya</th></tr></thead>
+<tbody>
+<tr><td>Tema motor (kanan atas)</td><td>Berkembang dan penting bagi bidang ini</td></tr>
+<tr><td>Tema dasar (kanan bawah)</td><td>Penting, tetapi masih umum</td></tr>
+<tr><td>Tema niche (kiri atas)</td><td>Berkembang sendiri dan jarang terhubung dengan tema lain</td></tr>
+<tr><td>Tema baru muncul atau menurun (kiri bawah)</td><td>Masih kecil; dapat menjadi peluang atau mulai ditinggalkan</td></tr>
+</tbody>
+</table></div>
+<p>Tab lainnya berisi analisis kata, jaringan ko-kemunculan, evolusi tematik, dan analisis faktorial.</p>
+<h3 id="topik-semantik">Topik semantik</h3>
+<p>Mengelompokkan dokumen menurut makna abstrak, bukan kesamaan kata kunci. Fitur ini memerlukan kunci OpenAI atau Google Gemini.</p>
+<a class="shot" href="/panduan/gambar/22-topik-semantik.png?v=f7a70adbf7" target="_blank" rel="noopener"><img src="/panduan/gambar/22-topik-semantik.png?v=f7a70adbf7" alt="Tab Topik semantik" width="1200" height="674" loading="lazy" decoding="async"></a>
+<ol>
+<li>Klik <strong>Buat vektor makna</strong> (1). Judul dan abstrak dikirim ke penyedia AI, lalu topiknya ditampilkan.</li>
+<li>Bila perlu, klik <strong>Beri nama dengan AI</strong> (2).</li>
+<li><strong>Susun draf tinjauan pustaka</strong> (3) membuat draf untuk satu topik, yang kemudian tersedia di <a href="#bab-2-word">Bab 2 (Word)</a>.</li>
+<li><strong>Cari kontradiksi antar-paper</strong> (4) menampilkan pasangan temuan yang bertentangan.</li>
+</ol>
+<p>Draf disusun hanya dari abstrak. Baca dokumen aslinya sebelum memakai suatu pernyataan.</p>
+<h3 id="intelektual">Intelektual</h3>
+<p><strong>Ko-sitasi</strong> menunjukkan karya yang sering dirujuk bersama. Garis oranye putus-putus menandai dua kelompok yang jarang terhubung.</p>
+<a class="shot" href="/panduan/gambar/23-ko-sitasi.png?v=7d1ee5b25c" target="_blank" rel="noopener"><img src="/panduan/gambar/23-ko-sitasi.png?v=7d1ee5b25c" alt="Jaringan ko-sitasi" width="1200" height="734" loading="lazy" decoding="async"></a>
+<p><strong>Rujukan teratas</strong> menandai karya yang sering dirujuk tetapi belum ada di koleksi. Klik <strong>Tambahkan ke koleksi</strong> untuk karya yang memiliki DOI. Asalnya tercatat sebagai <em>OpenAlex (rujukan)</em>, sehingga dapat dihapus bersama bila tidak jadi dipakai.</p>
+<a class="shot" href="/panduan/gambar/24-rujukan-teratas.png?v=bbe6416e17" target="_blank" rel="noopener"><img src="/panduan/gambar/24-rujukan-teratas.png?v=bbe6416e17" alt="Rujukan teratas" width="1200" height="674" loading="lazy" decoding="async"></a>
+<p><strong>Historiograf</strong> menggambarkan alur sitasi antardokumen dari tahun ke tahun. Klik dokumen untuk melihat apa yang disitasinya dan siapa yang menyitasinya.</p>
+<a class="shot" href="/panduan/gambar/25-historiograf.png?v=f928116872" target="_blank" rel="noopener"><img src="/panduan/gambar/25-historiograf.png?v=f928116872" alt="Historiograf" width="1200" height="734" loading="lazy" decoding="async"></a>
+<p><strong>Kopling bibliografis</strong> mengelompokkan dokumen yang memiliki rujukan yang sama, dan <strong>Akar sejarah</strong> (RPYS) menunjukkan tahun terbit karya lama yang paling banyak dirujuk.</p>
+<h2 id="8-mencari-celah">8. Mencari celah</h2>
+<p>Urutan yang disarankan: lihat Tema peluang, tinjau kandidat di Gap Explorer, uji ide sendiri bila ada, lalu verifikasi celah yang diterima.</p>
+<h3 id="tema-peluang">Tema peluang</h3>
+<a class="shot" href="/panduan/gambar/26-tema-peluang.png?v=0bcd21f064" target="_blank" rel="noopener"><img src="/panduan/gambar/26-tema-peluang.png?v=0bcd21f064" alt="Layar Tema peluang" width="1200" height="734" loading="lazy" decoding="async"></a>
+<p>Tema diambil dari kuadran niche dan baru muncul pada peta tematik, lalu diurutkan dari yang paling menjanjikan. Dari setiap tema, Anda dapat membuka <strong>Kandidat celah</strong>, <strong>Uji dengan ide lain</strong>, atau <strong>Lihat dokumen</strong>.</p>
+<p>Tab <strong>Prediksi tren</strong> memperkirakan kata kunci yang akan naik atau turun dalam dua tahun berikutnya, lengkap dengan kisaran keyakinannya. Tanda <em>Data terbatas</em> berarti perkiraannya perlu dibaca dengan hati-hati.</p>
+<a class="shot" href="/panduan/gambar/27-prediksi-tren.png?v=e8f0b9d5db" target="_blank" rel="noopener"><img src="/panduan/gambar/27-prediksi-tren.png?v=e8f0b9d5db" alt="Tab Prediksi tren" width="1200" height="674" loading="lazy" decoding="async"></a>
+<h3 id="gap-explorer">Gap Explorer</h3>
+<a class="shot" href="/panduan/gambar/28-gap-explorer.png?v=63a02a456e" target="_blank" rel="noopener"><img src="/panduan/gambar/28-gap-explorer.png?v=63a02a456e" alt="Gap Explorer" width="1440" height="874" loading="lazy" decoding="async"></a>
+<ol>
+<li>Pilih kandidat dari daftar (1). Gunakan menu di atasnya untuk menyaring jenis atau mengubah urutan.</li>
+<li>Baca bukti dokumennya (2). <em>Saran penulis</em> menunjukkan apa yang disarankan sebuah artikel dan bukan bukti untuk celah tersebut.</li>
+<li>Bila memakai AI, klik <strong>Jalankan uji mendalam (AI)</strong> (3).</li>
+<li>Periksa skornya (4). <em>Kebaruan</em> menunjukkan seberapa jarang topik dibahas, <em>Bukti</em> menunjukkan banyaknya data pendukung, dan <em>Momentum</em> menunjukkan seberapa baru dokumennya.</li>
+<li>Tentukan keputusan (5): <strong>Diterima</strong>, <strong>Perlu cek</strong>, atau <strong>Ditolak</strong>, dan tulis catatan bila perlu.</li>
+<li>Klik <strong>Verifikasi sekarang</strong> atau <strong>Cek ulang sekarang</strong> (6) untuk memeriksa literatur terbaru.</li>
+</ol>
+<p>Di bagian bawah rincian terdapat rumusan masalah, pertanyaan, dan tujuan penelitian sebagai titik awal, serta <strong>Calon kolaborator</strong>. Rumuskan ulang sesuai konteks riset Anda. Semua keputusan tersimpan di tab <strong>Riwayat review</strong>.</p>
+<h3 id="jenis-celah">Jenis celah</h3>
 <div class="table-wrap"><table>
 <thead><tr><th>Jenis</th><th>Artinya</th></tr></thead>
 <tbody>
@@ -169,41 +437,123 @@
 <tr><td>Ide peneliti</td><td>Dua konsep yang Anda uji sendiri di <strong>Uji ide celah</strong></td></tr>
 </tbody>
 </table></div>
-<p>Saring jenis lewat menu di atas daftar (misalnya <em>Kombinasi jarang</em> untuk matriks gap). Tandai setiap kandidat <strong>Diterima</strong>, <strong>Perlu cek</strong>, atau <strong>Ditolak</strong>. Di halaman <strong>Verifikasi</strong>, Celah mencari paper terbaru di luar koleksi yang mungkin sudah menjawab celah tersebut. Skor turun bila jawabannya sudah ada.</p>
-<p>Kandidat adalah titik awal, bukan kesimpulan. Periksa dokumen buktinya sebelum memakai celah dalam tulisan.</p>
-<h2 id="6-laporan">6. Laporan</h2>
+<h3 id="uji-mendalam">Uji mendalam</h3>
+<p>AI memeriksa teks koleksi dan paper terbaru, lalu memberi putusan <em>Masih terbuka</em>, <em>Sebagian terjawab</em>, atau <em>Sudah terjawab</em> beserta kutipan yang mendukung dan membantah. Kutipan yang tidak ditemukan di teks aslinya tidak ditampilkan. Nilai <strong>Kelayakan</strong> membantu menilai apakah celah tersebut realistis untuk diteliti. Dengan kunci Semantic Scholar, cuplikan isi paper ikut diperiksa.</p>
+<h3 id="uji-ide-celah">Uji ide celah</h3>
+<a class="shot" href="/panduan/gambar/29-uji-ide.png?v=c9d6e04c6b" target="_blank" rel="noopener"><img src="/panduan/gambar/29-uji-ide.png?v=c9d6e04c6b" alt="Tab Uji ide celah" width="1200" height="734" loading="lazy" decoding="async"></a>
 <ul>
-<li><strong>Draf research gap</strong>: satu paragraf per celah yang diterima, dengan sitasi APA 7 atau IEEE.</li>
-<li><strong>Draf metode &amp; hasil</strong>: paragraf data dan metode, kinerja publikasi, serta dokumen berpengaruh dan akar sejarah, disusun dari angka koleksi.</li>
+<li><strong>Dua konsep</strong>: isi Konsep A (1) dan Konsep B, pisahkan sebutan lain dengan koma, lalu klik <strong>Uji</strong> (2). Klik <strong>Simpan ke Gap Explorer</strong> agar ide itu dapat direview dan dimasukkan ke laporan.</li>
+<li><strong>Tema mandiri</strong>: klik <strong>Unggah literatur tema</strong> (3) dan pilih file literatur Anda. Celah menunjukkan kata kunci utama koleksi yang jarang bertemu tema itu. Klik <strong>Jadikan kandidat celah</strong> (4) pada yang menarik.</li>
 </ul>
-<p>Keduanya bisa disalin atau disimpan sebagai Markdown, BibTeX, atau RIS (untuk Zotero dan Mendeley). Periksa angka dan sesuaikan kalimatnya sebelum dipakai.</p>
-<h2 id="7-proyek-cadangan-dan-privasi">7. Proyek, cadangan, dan privasi</h2>
+<h3 id="verifikasi">Verifikasi</h3>
+<a class="shot" href="/panduan/gambar/30-verifikasi.png?v=de6999f96f" target="_blank" rel="noopener"><img src="/panduan/gambar/30-verifikasi.png?v=de6999f96f" alt="Layar Verifikasi" width="1200" height="574" loading="lazy" decoding="async"></a>
+<p>Klik <strong>Verifikasi semua</strong> untuk mencari paper dua tahun terakhir yang belum ada di koleksi. Paper bertanda <em>cocok</em> memuat semua kata kunci celah. Tiga atau lebih paper cocok berarti celah itu mungkin sudah mulai dijawab, dan skornya diturunkan. Baca paper yang cocok sebelum mengambil keputusan.</p>
+<h3 id="asisten-riset">Asisten riset</h3>
+<p>Asisten menjalankan analisis Celah untuk Anda dan merangkum hasilnya. Fitur ini memerlukan kunci penyedia AI.</p>
+<a class="shot" href="/panduan/gambar/31-asisten.png?v=4182dd7612" target="_blank" rel="noopener"><img src="/panduan/gambar/31-asisten.png?v=4182dd7612" alt="Layar Asisten riset" width="1200" height="734" loading="lazy" decoding="async"></a>
+<ol>
+<li>Tulis pertanyaan, misalnya <em>Celah mana yang masih terbuka dan datasetnya tersedia?</em></li>
+<li>Ikuti langkah yang dijalankan. Langkah yang menambah dokumen atau mengganti saran skrining selalu menunggu persetujuan Anda.</li>
+<li>Periksa kembali angka dan kutipannya di layar terkait.</li>
+</ol>
+<h2 id="9-laporan">9. Laporan</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Kebutuhan</th><th>Tab</th></tr></thead>
+<tbody>
+<tr><td>Paragraf celah penelitian untuk pendahuluan</td><td>Draf research gap</td></tr>
+<tr><td>Bagian metode dan hasil bibliometrik</td><td>Draf metode &amp; hasil</td></tr>
+<tr><td>Tabel perbandingan artikel</td><td>Matriks literatur</td></tr>
+<tr><td>Tinjauan pustaka per topik</td><td>Bab 2 (Word)</td></tr>
+<tr><td>Diagram alur seleksi</td><td>Diagram PRISMA</td></tr>
+<tr><td>Pernyataan penggunaan AI dan lampiran data</td><td>Audit &amp; replikasi</td></tr>
+</tbody>
+</table></div>
+<h3 id="draf-research-gap">Draf research gap</h3>
+<a class="shot" href="/panduan/gambar/32-draf-gap.png?v=f79e3c67b3" target="_blank" rel="noopener"><img src="/panduan/gambar/32-draf-gap.png?v=f79e3c67b3" alt="Draf research gap" width="1200" height="774" loading="lazy" decoding="async"></a>
+<ol>
+<li>Pilih gaya sitasi APA 7 atau IEEE (1), bahasa, dan jumlah rujukan per celah.</li>
+<li>Celah yang dimasukkan adalah yang Anda tandai <em>Diterima</em>. Ubah pilihannya melalui <strong>Kelola di Gap Explorer</strong> (2).</li>
+<li>Simpan sebagai Word, Markdown, BibTeX, atau RIS (3), atau klik <strong>Salin teks</strong> (4).</li>
+</ol>
+<p>Celah memberi peringatan bila draf mengutip dokumen yang sudah ditarik.</p>
+<h3 id="draf-metode-hasil">Draf metode &amp; hasil</h3>
+<p>Berisi paragraf data dan metode, kinerja publikasi, serta dokumen berpengaruh dan akar sejarah. Angkanya diambil dari koleksi yang sedang dianalisis, termasuk filter dan sinonim yang aktif. Pilihan simpannya sama dengan draf di atas. Periksa angka dan sesuaikan kalimatnya sebelum dipakai.</p>
+<h3 id="matriks-literatur">Matriks literatur</h3>
+<a class="shot" href="/panduan/gambar/33-matriks.png?v=b3a5395acf" target="_blank" rel="noopener"><img src="/panduan/gambar/33-matriks.png?v=b3a5395acf" alt="Matriks literatur" width="1440" height="614" loading="lazy" decoding="async"></a>
+<ol>
+<li><strong>Isi dengan AI</strong> (1) mengisi 30 dokumen berikutnya dari abstrak. Untuk hasil dari teks lengkap, gunakan <a href="#membaca-pdf-dengan-ai">Baca dengan AI</a>.</li>
+<li>Klik sel (2) untuk menulis atau memperbaiki isinya.</li>
+<li><strong>Ekspor CSV</strong> (3) menyimpan matriks untuk dibuka di Excel.</li>
+</ol>
+<div class="table-wrap"><table>
+<thead><tr><th>Tampilan sel</th><th>Asal isi</th></tr></thead>
+<tbody>
+<tr><td>Huruf tebal</td><td>Anda; tidak akan ditimpa AI</td></tr>
+<tr><td>Garis biru</td><td>AI, dari abstrak atau PDF; nomor halaman PDF ditampilkan bila ada</td></tr>
+<tr><td>Warna pudar</td><td>Draf otomatis dari abstrak</td></tr>
+</tbody>
+</table></div>
+<h3 id="bab-2-word">Bab 2 (Word)</h3>
+<a class="shot" href="/panduan/gambar/34-bab-2.png?v=c42f4b2428" target="_blank" rel="noopener"><img src="/panduan/gambar/34-bab-2.png?v=c42f4b2428" alt="Tab Bab 2" width="1200" height="494" loading="lazy" decoding="async"></a>
+<ol>
+<li>Susun draf untuk setiap topik di <strong>Konseptual</strong>, tab <a href="#topik-semantik">Topik semantik</a>.</li>
+<li>Buka tab <strong>Bab 2 (Word)</strong>, periksa drafnya, dan hapus yang tidak diperlukan.</li>
+<li>Klik <strong>Ekspor Bab 2 (Word)</strong>. Dokumennya memuat draf per topik, daftar pustaka gabungan, dan lampiran matriks.</li>
+</ol>
+<h3 id="diagram-prisma">Diagram PRISMA</h3>
+<a class="shot" href="/panduan/gambar/35-prisma.png?v=f82434e7f1" target="_blank" rel="noopener"><img src="/panduan/gambar/35-prisma.png?v=f82434e7f1" alt="Diagram PRISMA" width="1200" height="834" loading="lazy" decoding="async"></a>
+<p>Angka diagram berasal dari catatan impor, skrining, dan filter. Selesaikan <a href="#6-skrining">skrining</a> lebih dahulu agar diagram mencerminkan proses seleksi yang lengkap. Simpan diagram sebagai SVG atau PNG, dan klik <strong>Salin kalimat</strong> untuk teks bagian metode.</p>
+<h3 id="audit-dan-replikasi">Audit dan replikasi</h3>
+<p>Tab <strong>Audit &amp; replikasi</strong> mencatat penggunaan AI pada proyek dan menyiapkan bukti yang dapat diperiksa orang lain.</p>
+<a class="shot" href="/panduan/gambar/36-audit.png?v=8faaff132c" target="_blank" rel="noopener"><img src="/panduan/gambar/36-audit.png?v=8faaff132c" alt="Tab Audit dan replikasi" width="1200" height="974" loading="lazy" decoding="async"></a>
+<ol>
+<li><strong>Paragraf metode penggunaan AI</strong>: klik <strong>Salin</strong> (1). Paragraf ini menyebut model yang dipakai dan disusun dari data yang tercatat, bukan oleh AI.</li>
+<li><strong>Uji kesepakatan peneliti dan AI</strong>: pilih ukuran sampel, klik <strong>Mulai uji kesepakatan</strong> atau <strong>Ambil sampel baru</strong> (2), lalu nilai setiap dokumen tanpa melihat saran AI. Hasilnya dilaporkan sebagai Cohen's kappa dan tidak mengubah keputusan skrining Anda.</li>
+<li><strong>Paket replikasi</strong>: klik <strong>Simpan paket replikasi</strong> (3) untuk membuat satu file <code>.zip</code> berisi kueri, koleksi, keputusan skrining, kandidat celah, matriks, jejak AI, dan angka PRISMA.</li>
+</ol>
+<h2 id="10-cadangan-dan-bantuan">10. Cadangan dan bantuan</h2>
+<h3 id="mengekspor-dan-mencadangkan">Mengekspor dan mencadangkan</h3>
+<p>Buka <strong>Koleksi &amp; impor</strong>, tab <strong>Ekspor &amp; cadangan</strong>.</p>
+<a class="shot" href="/panduan/gambar/37-cadangan.png?v=849fd38a7e" target="_blank" rel="noopener"><img src="/panduan/gambar/37-cadangan.png?v=849fd38a7e" alt="Tab Ekspor dan cadangan" width="1200" height="734" loading="lazy" decoding="async"></a>
 <ul>
-<li><strong>Proyek</strong>: setiap proyek punya basis data sendiri. Ganti atau buat proyek dari menu di sebelah logo.</li>
-<li><strong>Cadangan</strong>: <strong>Koleksi &amp; impor → Ekspor &amp; cadangan</strong> menyimpan salinan proyek dan memulihkannya lagi. Jangan menyalin berkas basis data saat aplikasi terbuka.</li>
-<li><strong>Lokasi data</strong>: lihat <strong>Pengaturan → Tentang</strong>. Tombol <em>Salin info untuk laporan masalah</em> menyalin versi dan ukuran data tanpa isi koleksi.</li>
-<li><strong>Jaringan</strong>: Celah hanya menghubungi API riset yang tercantum di atas, lewat HTTPS. Tidak ada telemetri.</li>
+<li><strong>Ekspor koleksi</strong>: pilih seluruh koleksi atau hasil filter, lalu simpan sebagai CSV, BibTeX, atau RIS.</li>
+<li><strong>Cadangkan sekarang</strong>: menyimpan salinan lengkap proyek. Lakukan secara berkala dan simpan di luar laptop.</li>
+<li><strong>Pilih file cadangan</strong>: memulihkan proyek dari cadangan. Isi proyek saat ini diganti seluruhnya, tetapi salinannya disimpan otomatis lebih dahulu di folder <em>cadangan-otomatis</em>.</li>
 </ul>
-<h2 id="8-pintasan">8. Pintasan</h2>
+<p>File cadangan dan ekspor proyek tidak dienkripsi agar dapat dibuka di komputer lain. Simpan di tempat yang aman. Jangan menyalin berkas basis data secara langsung ketika Celah sedang terbuka.</p>
+<h3 id="privasi">Privasi</h3>
+<ul>
+<li><strong>Penyimpanan</strong>: basis data dienkripsi (SQLCipher) dengan kunci acak di keychain sistem. Bila keychain hilang, misalnya setelah instal ulang sistem, data hanya dapat dipulihkan dari cadangan.</li>
+<li><strong>Jaringan</strong>: Celah hanya menghubungi layanan riset yang Anda pakai, penyedia AI yang Anda pilih, dan GitHub untuk pembaruan, semuanya melalui HTTPS. Tidak ada telemetri.</li>
+<li><strong>AI</strong>: judul dan abstrak hanya dikirim ketika Anda menjalankan fitur AI. Teks PDF hanya dikirim setelah Anda menyetujuinya.</li>
+</ul>
+<h3 id="pintasan">Pintasan</h3>
 <div class="table-wrap"><table>
 <thead><tr><th>Tombol</th><th>Fungsi</th></tr></thead>
 <tbody>
 <tr><td>Cmd K / Ctrl K</td><td>Cari perintah, dokumen, atau penulis</td></tr>
 <tr><td>Tab, Enter, Spasi</td><td>Pindah dan memilih, termasuk dokumen di historiograf</td></tr>
-<tr><td>Roda mouse, seret</td><td>Zoom dan geser grafik jaringan dan historiograf</td></tr>
+<tr><td>Roda mouse, seret</td><td>Memperbesar dan menggeser jaringan dan historiograf</td></tr>
 </tbody>
 </table></div>
-<h2 id="9-masalah-umum">9. Masalah umum</h2>
+<h3 id="masalah-umum">Masalah umum</h3>
 <div class="table-wrap"><table>
 <thead><tr><th>Gejala</th><th>Penyelesaian</th></tr></thead>
 <tbody>
-<tr><td>Pencarian OpenAlex atau Semantic Scholar ditolak</td><td>Kuota bersama habis; pasang kunci API sendiri</td></tr>
-<tr><td>Ko-sitasi, RPYS, atau rujukan teratas kosong</td><td>Butuh rujukan teks: impor Scopus/WoS atau cari lewat Crossref</td></tr>
-<tr><td>Historiograf atau kopling kosong</td><td>Lengkapi rujukan dari OpenAlex di tab Historiograf</td></tr>
-<tr><td>Peta negara kosong</td><td>Lengkapi afiliasi di Penulis → Afiliasi</td></tr>
-<tr><td>Kandidat celah terasa palsu</td><td>Satukan sinonim dan nama penulis, lalu hitung ulang</td></tr>
+<tr><td>Pencarian OpenAlex atau Semantic Scholar ditolak</td><td>Kuota bersama habis; <a href="#memasang-kunci-api">pasang kunci API sendiri</a></td></tr>
+<tr><td>Scopus menolak pencarian, rujukan, atau metrik jurnal</td><td>Gunakan jaringan kampus atau isi token institusi di Pengaturan</td></tr>
+<tr><td>Kuota Scopus habis</td><td>Tunggu sampai waktu yang ditampilkan</td></tr>
+<tr><td>Ko-sitasi, Akar sejarah, atau Rujukan teratas kosong</td><td><a href="#memeriksa-kualitas-metadata">Lengkapi rujukan</a> atau impor ekspor Scopus/WoS yang memuat rujukan</td></tr>
+<tr><td>Historiograf atau kopling kosong</td><td>Lengkapi rujukan dari OpenAlex di <strong>Intelektual</strong>, tab Historiograf</td></tr>
+<tr><td>Peta negara kosong</td><td>Lengkapi afiliasi di <strong>Penulis</strong>, tab Afiliasi</td></tr>
+<tr><td>Kandidat celah tampak tidak masuk akal</td><td><a href="#5-merapikan-data">Satukan sinonim dan nama penulis</a>, lalu tinjau lagi</td></tr>
+<tr><td>Jumlah dokumen pada analisis lebih sedikit dari koleksi</td><td>Periksa Filter analisis dan dokumen yang ditandai <em>Keluar</em></td></tr>
+<tr><td>Fitur AI ditolak atau tombolnya tidak dapat diklik</td><td><a href="#memilih-penyedia-ai">Pasang kunci penyedia AI</a></td></tr>
+<tr><td>Topik semantik tidak tersedia</td><td>DeepSeek tidak mendukungnya; pilih OpenAI atau Google Gemini</td></tr>
+<tr><td>PDF gagal dibaca</td><td>Berkas kemungkinan hasil pindaian; gunakan PDF asli dari penerbit</td></tr>
 </tbody>
 </table></div>
+<p>Bila masalah berlanjut, buka <strong>Pengaturan</strong>, tab <strong>Tentang</strong>, klik <strong>Salin info untuk laporan masalah</strong>, lalu sertakan dalam laporan di <a href="https://github.com/est57/celah-research-gap/issues" target="_blank" rel="noopener">GitHub</a>.</p>
       <p class="guide-source">Panduan ini juga tersedia di <a href="https://github.com/est57/celah-research-gap/blob/main/docs/PANDUAN.md" target="_blank" rel="noopener">GitHub</a>.</p>
     </article>
   </div>
